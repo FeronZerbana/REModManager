@@ -1,0 +1,64 @@
+using REModManager.Core.Common;
+using REModManager.Core.Games;
+
+namespace REModManager.Core.Mods;
+
+public enum DeploymentMode
+{
+    /// <summary>Loaded as an .asi plugin from a numbered folder.</summary>
+    Plugin,
+
+    /// <summary>Loaded as the DLL the loader forwards to. Only one per game.</summary>
+    ChainedProxy,
+}
+
+/// <summary>A code patch or hook written down by the user or the mod author.</summary>
+public sealed record DeclaredHook
+{
+    /// <summary>Hexadecimal virtual address, for example "0x01162560".</summary>
+    public required string Address { get; init; }
+
+    public int Length { get; init; } = 5;
+
+    public string? Description { get; init; }
+}
+
+/// <summary>Contents of mod.json in the library.</summary>
+public sealed record ModManifest
+{
+    public required string Id { get; init; }
+
+    public required string Name { get; init; }
+
+    public string? Version { get; init; }
+
+    public DeploymentMode Mode { get; init; }
+
+    /// <summary>The main binary, relative to the mod's files folder, with its original name.</summary>
+    public required string EntryFile { get; init; }
+
+    public BinaryArchitecture Architecture { get; init; }
+
+    public DateTimeOffset ImportedAt { get; init; }
+
+    /// <summary>Settings and log names the mod may use in the game folder. Never deployed or removed.</summary>
+    public IReadOnlyList<string> CompanionFiles { get; init; } = [];
+
+    public IReadOnlyList<DeclaredHook> DeclaredHooks { get; init; } = [];
+
+    public void Validate()
+    {
+        RelativePath.Require(EntryFile);
+        foreach (var file in CompanionFiles) RelativePath.Require(file);
+    }
+}
+
+/// <summary>A file in the library, relative to the mod's files folder.</summary>
+public sealed record ModFile(string Path, string Sha256);
+
+public sealed record LibraryMod(ModManifest Manifest, IReadOnlyList<ModFile> Files)
+{
+    public string EntrySha256 =>
+        Files.FirstOrDefault(file => file.Path.Equals(Manifest.EntryFile, StringComparison.OrdinalIgnoreCase))?.Sha256
+        ?? string.Empty;
+}

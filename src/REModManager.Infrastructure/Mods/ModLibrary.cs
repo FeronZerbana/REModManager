@@ -1,0 +1,160 @@
+using System.Text;
+using REModManager.Core.Common;
+using REModManager.Core.Games;
+using REModManager.Core.Mods;
+using REModManager.Infrastructure.Games;
+using REModManager.Infrastructure.Loader;
+using REModManager.Infrastructure.Storage;
+
+namespace REModManager.Infrastructure.Mods;
+
+/// <summary>The manager's own copy of every mod: library/{game}/{mod}/mod.json and files/.</summary>
+public sealed class ModLibrary(DataPaths paths, IPeInspector inspector)
+{
+    private const string ManifestName = "mod.json";
+
+    public string FilesFolder(string gameId, string modId) => Path.Combine(paths.Library(gameId), modId, "files");
+
+    public IReadOnlyList<LibraryMod> Load(string gameId)
+    {
+        var library = paths.Library(gameId);
+        if (!Directory.Exists(library)) return [];
+        return Directory.EnumerateDirectories(library)
+            .Where(folder => File.Exists(Path.Combine(folder, ManifestName)))
+            .Select(folder => Read(gameId, folder))
+            .OrderBy(mod => mod.Manifest.ImportedAt)
+            .ToList();
+    }
+
+    public LibraryMod Import(GameProfile profile, string source)
+    {
+        var staging = Path.Combine(paths.Staging, Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(staging);
+        try
+        {
+            var set = ImportSource.Open(source, staging);
+            var (entry, files) = Select(profile, set);
+            var architecture = inspector.Inspect(set.Files[entry]).Architecture;
+            if (architecture != profile.Architecture)
+                throw new ModManagerException($"{RelativePath.FileName(entry)} is {architecture}, but {profile.Name} needs {profile.Architecture}.");
+            return Store(profile, set.SuggestedName, entry, files, set.Files);
+        }
+        finally
+        {
+            FileSystem.DeleteDirectory(staging);
+        }
+    }
+
+    public void Save(string gameId, ModManifest manifest)
+    {
+        manifest.Validate();
+        JsonFile.Write(Path.Combine(paths.Library(gameId), manifest.Id, ManifestName), manifest);
+    }
+
+    public void Remove(string gameId, string modId) =>
+        FileSystem.DeleteDirectory(Path.Combine(paths.Library(gameId), RelativePath.Require(modId)));
+
+    private LibraryMod Read(string gameId, string folder)
+    {
+        var manifest = JsonFile.Read<ModManifest>(Path.Combine(folder, ManifestName));
+        manifest.Validate();
+        if (manifest.Id != Path.GetFileName(folder))
+            throw new ModManagerException($"{folder}: the id in mod.json must match the folder name.");
+
+        var files = FilesFolder(gameId, manifest.Id);
+        return new LibraryMod(manifest, FileSystem.ListFiles(files)
+            .Select(path => new ModFile(path, FileSystem.Hash(FileSystem.Resolve(files, path))))
+            .ToList());
+    }
+
+    /// <summary>Picks the one plugin of a mod and the files that travel with it.</summary>
+    private (string Entry, IReadOnlyList<string> Files) Select(GameProfile profile, ImportSet set)
+    {
+        // Mod packages often bundle the loader itself; it is managed separately.
+        var loaders = set.Files.Keys.Where(name => IsDll(name) && IsBundledLoader(set.Files[name])).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var names = set.Files.Keys.Where(name => !loaders.Contains(name)).ToList();
+
+        var candidates = names.Where(name => name.EndsWith(".asi", StringComparison.OrdinalIgnoreCase)).ToList();
+        if (candidates.Count == 0) candidates = names.Where(IsDll).ToList();
+        if (candidates.Count > 1)
+        {
+            var proxies = candidates.Where(name => RelativePath.FileName(name).Equals(profile.ProxyDll, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (proxies.Count == 1) candidates = proxies;
+        }
+
+        if (candidates.Count == 0)
+            throw new ModManagerException("No plugin (.asi or .dll) was found. Asset mods (.arc) are not supported yet.");
+        if (candidates.Count > 1)
+            throw new ModManagerException($"Several plugins were found ({string.Join(", ", candidates)}). Import them one at a time.");
+
+        var entry = candidates[0];
+        var root = entry[..(entry.LastIndexOf('/') + 1)];
+        var files = names.Where(name => name.StartsWith(root, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (files.Any(name => name[root.Length..].StartsWith("nativePC", StringComparison.OrdinalIgnoreCase)))
+            throw new ModManagerException("This mod replaces game assets (nativePC). Asset mods are not supported yet.");
+        return (entry, files);
+    }
+
+    private LibraryMod Store(
+        GameProfile profile, string name, string entry,
+        IReadOnlyList<string> files, IReadOnlyDictionary<string, string> sources)
+    {
+        var id = UniqueId(profile.Id, name);
+        var root = entry.LastIndexOf('/') + 1;
+        var folder = FilesFolder(profile.Id, id);
+        try
+        {
+            foreach (var file in files)
+                FileSystem.Copy(sources[file], FileSystem.Resolve(folder, file[root..]));
+
+            var manifest = new ModManifest
+            {
+                Id = id,
+                Name = name,
+                Mode = DeploymentMode.Plugin,
+                EntryFile = entry[root..],
+                Architecture = profile.Architecture,
+                Version = inspector.Inspect(sources[entry]).Version?.ToString(),
+                ImportedAt = DateTimeOffset.UtcNow,
+                CompanionFiles = CompanionFileScanner.Scan(sources[entry]),
+            };
+            Save(profile.Id, manifest);
+            return Read(profile.Id, Path.Combine(paths.Library(profile.Id), id));
+        }
+        catch
+        {
+            Remove(profile.Id, id);
+            throw;
+        }
+    }
+
+    private bool IsBundledLoader(string path)
+    {
+        try
+        {
+            return LoaderService.IsLoader(inspector.Inspect(path));
+        }
+        catch (ModManagerException)
+        {
+            return false;
+        }
+    }
+
+    private string UniqueId(string gameId, string name)
+    {
+        var slug = new StringBuilder();
+        foreach (var character in name.ToLowerInvariant())
+        {
+            if (char.IsAsciiLetterOrDigit(character)) slug.Append(character);
+            else if (slug.Length > 0 && slug[^1] != '-') slug.Append('-');
+        }
+
+        var stem = slug.ToString().Trim('-');
+        stem = stem.Length == 0 ? "mod" : stem[..Math.Min(stem.Length, 40)].Trim('-');
+        var id = stem;
+        for (var i = 2; Directory.Exists(Path.Combine(paths.Library(gameId), id)); i++) id = $"{stem}-{i}";
+        return id;
+    }
+
+    private static bool IsDll(string name) => name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase);
+}

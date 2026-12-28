@@ -1,0 +1,47 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using Avalonia.Controls;
+using Avalonia.Platform.Storage;
+using REModManager.App.Views;
+using REModManager.Core.Common;
+
+namespace REModManager.App.Services;
+
+public sealed class WindowDialogs(Window owner) : IDialogs
+{
+    public async Task<string?> PickFileAsync(string title, string startFolder, params string[] patterns)
+    {
+        var options = new FilePickerOpenOptions
+        {
+            Title = title,
+            FileTypeFilter = [new FilePickerFileType("Supported files") { Patterns = patterns }],
+        };
+        if (Directory.Exists(startFolder))
+            options.SuggestedStartLocation = await owner.StorageProvider.TryGetFolderFromPathAsync(startFolder);
+        var files = await owner.StorageProvider.OpenFilePickerAsync(options);
+        return files.Count > 0 ? files[0].TryGetLocalPath() : null;
+    }
+
+    public async Task<string?> PickFolderAsync(string title)
+    {
+        var folders = await owner.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = title });
+        return folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
+    }
+
+    public Task<bool> ConfirmAsync(string title, string message, string confirmLabel) =>
+        new ConfirmWindow(title, message, confirmLabel).ShowDialog<bool>(owner);
+
+    public void OpenExternally(string path)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true })?.Dispose();
+        }
+        catch (Win32Exception exception)
+        {
+            throw new ModManagerException($"Could not open {path}: {exception.Message}", exception);
+        }
+    }
+
+    public void ShowLog(string path) => new LogWindow(path).Show(owner);
+}

@@ -1,0 +1,95 @@
+using CommunityToolkit.Mvvm.Input;
+using REModManager.Core.Mods;
+
+namespace REModManager.App.ViewModels;
+
+/// <summary>Mod library and deployment commands.</summary>
+public sealed partial class MainViewModel
+{
+    [RelayCommand]
+    private async Task ImportFileAsync()
+    {
+        var file = await dialogs.PickFileAsync("Import a mod", string.Empty, "*.asi", "*.dll", "*.zip");
+        if (file is not null) await ImportAsync(file);
+    }
+
+    [RelayCommand]
+    private async Task ImportFolderAsync()
+    {
+        var folder = await dialogs.PickFolderAsync("Import a mod folder");
+        if (folder is not null) await ImportAsync(folder);
+    }
+
+    public Task ImportAsync(string source) => ChangeAsync(
+        (game, path) => services.Manager.Import(game, path, source),
+        $"Imported {Path.GetFileName(source)}. It is disabled until you turn it on.");
+
+    [RelayCommand]
+    private Task ToggleAsync(ModItemViewModel mod) => ChangeAsync(
+        (game, path) => services.Manager.SetEnabled(game, path, mod.Id, mod.Enabled),
+        $"{mod.Name} {(mod.Enabled ? "enabled" : "disabled")}.");
+
+    [RelayCommand]
+    private Task MoveUpAsync() => MoveAsync(-1);
+
+    [RelayCommand]
+    private Task MoveDownAsync() => MoveAsync(1);
+
+    private Task MoveAsync(int offset)
+    {
+        if (SelectedMod is not { } mod) return Task.CompletedTask;
+        return ChangeAsync((game, path) => services.Manager.Move(game, path, mod.Id, offset), "Load order updated.");
+    }
+
+    [RelayCommand]
+    private async Task RemoveAsync()
+    {
+        if (SelectedMod is not { } mod) return;
+        var confirmed = await dialogs.ConfirmAsync(
+            "Remove mod",
+            $"Remove \"{mod.Name}\" from the game and from the library? Its library copy, including saved settings, is deleted.",
+            "Remove");
+        if (confirmed)
+            await ChangeAsync((game, path) => services.Manager.Remove(game, path, mod.Id), $"{mod.Name} removed.");
+    }
+
+    [RelayCommand]
+    private async Task AdoptAsync(UnmanagedMod unmanaged)
+    {
+        var message = $"Copy {unmanaged.GamePath} into the library and move it to a managed folder? It stays enabled.";
+        // A plugin in its own sub folder may have data files that are not moved with it.
+        if (unmanaged.GamePath.Count(character => character == '/') > 1)
+            message += " Only the plugin and its .ini are moved. Other files in its folder stay where they are.";
+
+        var confirmed = await dialogs.ConfirmAsync("Adopt mod", message, "Adopt");
+        if (confirmed)
+            await ChangeAsync((game, path) => services.Manager.Adopt(game, path, unmanaged), $"{unmanaged.GamePath} is now managed.");
+    }
+
+    [RelayCommand]
+    private Task ToggleChainedAsync()
+    {
+        if (SelectedMod is not { } mod) return Task.CompletedTask;
+        var mode = mod.IsChained ? DeploymentMode.Plugin : DeploymentMode.ChainedProxy;
+        return ChangeAsync((game, path) => services.Manager.SetMode(game, path, mod.Id, mode), $"{mod.Name} load type updated.");
+    }
+
+    [RelayCommand]
+    private async Task AddCompanionFileAsync()
+    {
+        if (SelectedMod is not { } mod) return;
+        var file = await dialogs.PickFileAsync("Add a configuration or log file", GamePath, "*.ini", "*.log", "*.txt", "*.json");
+        if (file is not null)
+            await ChangeAsync((game, path) => services.Manager.AddCompanionFile(game, path, mod.Id, file), "File linked to the mod.");
+    }
+
+    [RelayCommand]
+    private Task OpenConfigAsync(FileItem file) => RunAsync(() =>
+    {
+        dialogs.OpenExternally(file.FullPath);
+        return Task.CompletedTask;
+    });
+
+    [RelayCommand]
+    private void ViewLog(FileItem file) => dialogs.ShowLog(file.FullPath);
+}

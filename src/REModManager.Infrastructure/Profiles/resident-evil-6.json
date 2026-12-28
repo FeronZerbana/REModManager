@@ -1,0 +1,9 @@
+{
+  "id": "resident-evil-6",
+  "name": "Resident Evil 6",
+  "executable": "BH6.exe",
+  "architecture": "X86",
+  "proxyDll": "dinput8.dll",
+  "pluginFolder": "scripts",
+  "steamAppId": 221040
+}

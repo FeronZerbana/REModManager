@@ -1,0 +1,80 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:REModManager.App.ViewModels"
+        xmlns:conflicts="clr-namespace:REModManager.Core.Conflicts;assembly=REModManager.Core"
+        xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+             x:Class="REModManager.App.Views.ModDetailsView"
+             x:DataType="vm:MainViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="12" Spacing="12" IsVisible="{Binding SelectedMod, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <StackPanel Spacing="2">
+        <TextBlock Name="DetailName" Classes="heading" Text="{Binding SelectedMod.Name}" TextWrapping="Wrap" />
+        <TextBlock Classes="muted" Text="{Binding SelectedMod.Version, StringFormat='Version: {0}'}" />
+        <TextBlock Classes="muted" Text="{Binding SelectedMod.Location, StringFormat='Location: {0}'}" TextWrapping="Wrap" />
+      </StackPanel>
+
+      <ItemsControl ItemsSource="{Binding SelectedMod.Conflicts}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="conflicts:Conflict">
+            <StackPanel Margin="0,0,0,6">
+              <TextBlock Classes="muted" Text="{Binding Severity}" />
+              <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <StackPanel Spacing="4">
+        <Button Content="Load as plugin (.asi)" Command="{Binding ToggleChainedCommand}"
+                IsVisible="{Binding SelectedMod.IsChained, FallbackValue=False}" />
+        <Button Content="Load as chained DLL" Command="{Binding ToggleChainedCommand}"
+                IsVisible="{Binding !SelectedMod.IsChained, FallbackValue=False}" />
+        <TextBlock Classes="warning" TextWrapping="Wrap" IsVisible="{Binding SelectedMod.IsConvertedDll, FallbackValue=False}"
+                   Text="This DLL is loaded as .asi. If the mod does nothing in game, load it as a chained DLL." />
+      </StackPanel>
+
+      <StackPanel Spacing="4">
+        <TextBlock Classes="heading" Text="Configuration" />
+        <ItemsControl ItemsSource="{Binding SelectedMod.ConfigFiles}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:FileItem">
+              <Grid ColumnDefinitions="*,Auto" Margin="0,1">
+                <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding FullPath}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <Button Grid.Column="1" Content="Open" CommandParameter="{Binding}"
+                        Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenConfigCommand}" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <StackPanel Spacing="4">
+        <TextBlock Classes="heading" Text="Logs" />
+        <ItemsControl ItemsSource="{Binding SelectedMod.LogFiles}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:FileItem">
+              <Grid ColumnDefinitions="*,Auto" Margin="0,1">
+                <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding FullPath}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <Button Grid.Column="1" Content="View" CommandParameter="{Binding}"
+                        Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ViewLogCommand}" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <Button Content="Link another file..." Command="{Binding AddCompanionFileCommand}" />
+
+      <StackPanel Spacing="2">
+        <TextBlock Classes="heading" Text="Files" />
+        <ItemsControl ItemsSource="{Binding SelectedMod.Files}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="sys:String">
+              <TextBlock Classes="muted" Text="{Binding}" TextWrapping="Wrap" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

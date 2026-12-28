@@ -1,0 +1,128 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using REModManager.App.Services;
+using REModManager.App.ViewModels;
+using REModManager.App.Views;
+using REModManager.Infrastructure.Games;
+using REModManager.Infrastructure.Storage;
+
+[assembly: AvaloniaTestApplication(typeof(REModManager.App.Tests.TestAppBuilder))]
+
+namespace REModManager.App.Tests;
+
+public static class TestAppBuilder
+{
+    public static AppBuilder BuildAvaloniaApp() =>
+        AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions());
+}
+
+internal sealed class FakeDialogs : IDialogs
+{
+    public bool Confirm { get; set; }
+
+    public int Confirmations { get; private set; }
+
+    public Task<string?> PickFileAsync(string title, string startFolder, params string[] patterns) => Task.FromResult<string?>(null);
+
+    public Task<string?> PickFolderAsync(string title) => Task.FromResult<string?>(null);
+
+    public Task<bool> ConfirmAsync(string title, string message, string confirmLabel)
+    {
+        Confirmations++;
+        return Task.FromResult(Confirm);
+    }
+
+    public void OpenExternally(string path)
+    {
+    }
+
+    public void ShowLog(string path)
+    {
+    }
+}
+
+public sealed class MainWindowTests : IDisposable
+{
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "remm-tests", Guid.NewGuid().ToString("N"));
+    private readonly FakeDialogs _dialogs = new();
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_root)) Directory.Delete(_root, recursive: true);
+    }
+
+    private async Task<(MainWindow, MainViewModel)> OpenAsync()
+    {
+        var game = Directory.CreateDirectory(Path.Combine(_root, "game", "scripts")).Parent!.FullName;
+        File.WriteAllBytes(Path.Combine(game, "BH6.exe"), []);
+        File.WriteAllBytes(Path.Combine(game, "scripts", "Manual.asi"), [1, 2, 3]);
+        var paths = new DataPaths(Path.Combine(_root, "data"));
+        // Without a saved path the real Steam library would be searched.
+        new SettingsStore(paths).Save(new AppSettings { GamePaths = { ["resident-evil-6"] = game } });
+
+        var viewModel = new MainViewModel(AppServices.Create(paths, new SteamLocator(() => [])), _dialogs);
+        var window = new MainWindow { DataContext = viewModel };
+        window.Show();
+        await viewModel.InitializeAsync();
+        while (viewModel.IsBusy) await Task.Delay(10, TestContext.Current.CancellationToken);
+        Dispatcher.UIThread.RunJobs();
+        return (window, viewModel);
+    }
+
+    [AvaloniaFact]
+    public async Task ShowsTheGameItsLoaderStateAndUnmanagedPlugins()
+    {
+        var (window, viewModel) = await OpenAsync();
+
+        Assert.Equal("Resident Evil 6", viewModel.SelectedGame?.Name);
+        Assert.Equal("Loader not installed", window.FindControl<TextBlock>("LoaderText")!.Text);
+        Assert.Equal("scripts/Manual.asi", Assert.Single(viewModel.Unmanaged).GamePath);
+        var buttons = window.GetVisualDescendants().OfType<Button>().Select(button => button.Content as string);
+        Assert.Contains("Adopt...", buttons);
+    }
+
+    [AvaloniaFact]
+    public async Task AdoptingAsksFirst()
+    {
+        var (_, viewModel) = await OpenAsync();
+        var unmanaged = viewModel.Unmanaged.Single();
+
+        await viewModel.AdoptCommand.ExecuteAsync(unmanaged);
+
+        Assert.Equal(1, _dialogs.Confirmations);
+        Assert.Empty(viewModel.Mods);
+        Assert.True(File.Exists(Path.Combine(_root, "game", "scripts", "Manual.asi")));
+    }
+
+    [AvaloniaFact]
+    public async Task AFailedImportIsReportedInTheStatusBar()
+    {
+        var (window, viewModel) = await OpenAsync();
+
+        await viewModel.ImportAsync(Path.Combine(_root, "missing.asi"));
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(viewModel.MessageIsError);
+        Assert.Contains("does not exist", window.FindControl<TextBlock>("MessageText")!.Text);
+    }
+
+    [AvaloniaFact]
+    public void TheLogViewerReadsAFileThatIsStillBeingWritten()
+    {
+        Directory.CreateDirectory(_root);
+        var path = Path.Combine(_root, "game.log");
+        using var writer = new StreamWriter(new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read)) { AutoFlush = true };
+        writer.Write("first line");
+
+        var window = new LogWindow(path);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal("first line", window.FindControl<TextBox>("LogText")!.Text);
+        window.Close();
+    }
+}

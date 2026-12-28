@@ -1,0 +1,16 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- The whole palette. Amber and red only mark warnings and errors, always next to text. -->
+  <SolidColorBrush x:Key="WindowBrush" Color="#121212" />
+  <SolidColorBrush x:Key="PanelBrush" Color="#1A1A1A" />
+  <SolidColorBrush x:Key="BorderBrush" Color="#2C2C2C" />
+  <SolidColorBrush x:Key="TextBrush" Color="#D6D6D6" />
+  <SolidColorBrush x:Key="MutedBrush" Color="#8C8C8C" />
+  <SolidColorBrush x:Key="SelectionBrush" Color="#303030" />
+  <SolidColorBrush x:Key="HoverBrush" Color="#242424" />
+  <SolidColorBrush x:Key="WarningBrush" Color="#BFA267" />
+  <SolidColorBrush x:Key="ErrorBrush" Color="#C9736B" />
+
+  <CornerRadius x:Key="ControlCornerRadius">2</CornerRadius>
+  <CornerRadius x:Key="OverlayCornerRadius">2</CornerRadius>
+</ResourceDictionary>

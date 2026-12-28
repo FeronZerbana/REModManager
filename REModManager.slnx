@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/REModManager.App/REModManager.App.csproj" />
+    <Project Path="src/REModManager.Core/REModManager.Core.csproj" />
+    <Project Path="src/REModManager.Infrastructure/REModManager.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/REModManager.App.Tests/REModManager.App.Tests.csproj" />
+    <Project Path="tests/REModManager.Core.Tests/REModManager.Core.Tests.csproj" />
+  </Folder>
+</Solution>
