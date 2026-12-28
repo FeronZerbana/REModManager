@@ -1,0 +1,54 @@
+---
+tags: [spec, library]
+updated: 2026-12-28
+---
+
+# Mod library
+
+## Data folder
+
+`%LOCALAPPDATA%\REModManager\`, or the folder given with `--data-dir`.
+
+```
+settings.json            selected game, game paths, latest loader version seen
+profiles/                extra game profiles
+library/<game>/<mod>/    mod.json and files/
+state/<game>.json        load order, enabled mods, deployed files with hashes
+backups/<game>/          replaced loader DLLs and hand-modified binaries
+downloads/               loader archives
+logs/manager.log         what the manager did
+instance.lock            only one window at a time
+```
+
+## Import
+
+Accepted: a `.asi` or `.dll` file (with a sibling `.ini` of the same name), a folder, or a `.zip`.
+
+The plugin is chosen as follows:
+
+1. Copies of the loader itself are ignored.
+2. Every `.asi` is a candidate; without any, every `.dll`.
+3. Among several DLLs, the one named like the proxy DLL wins.
+4. More than one candidate is an error.
+
+Everything in the plugin's folder and below travels with it. The plugin must match the game's
+architecture. Archives are limited to 2000 entries and 1 GB, and no entry may leave its folder.
+
+## mod.json
+
+| Field | Meaning |
+|---|---|
+| `id`, `name`, `version` | `version` comes from the binary's version resource |
+| `mode` | `Plugin` or `ChainedProxy` |
+| `entryFile` | the plugin, with its original name |
+| `companionFiles` | `.ini` and `.log` names relative to the game folder |
+| `declaredHooks` | optional, see [Conflicts](conflicts.md) |
+
+Companion files are found by scanning the plugin for names ending in `.ini` or `.log`, and can be
+added with "Link another file". They are shown when they exist and are never moved or removed.
+
+## Adoption
+
+Plugins found in the game folder that the manager did not deploy are listed as unmanaged. "Adopt"
+copies the plugin and its same-named `.ini` into the library and redeploys it in a numbered folder.
+Other files of a plugin that lives in its own sub folder are not moved.
