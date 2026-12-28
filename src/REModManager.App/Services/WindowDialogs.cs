@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using REModManager.App.Views;
 using REModManager.Core.Common;
+using REModManager.Core.State;
 
 namespace REModManager.App.Services;
 
@@ -30,6 +31,9 @@ public sealed class WindowDialogs(Window owner) : IDialogs
 
     public Task<bool> ConfirmAsync(string title, string message, string confirmLabel) =>
         new ConfirmWindow(title, message, confirmLabel).ShowDialog<bool>(owner);
+
+    public Task<string?> PromptAsync(string title, string message, string confirmLabel) =>
+        new NamePromptWindow(title, message, confirmLabel, ModSets.MaximumNameLength).ShowDialog<string?>(owner);
 
     public void OpenExternally(string path)
     {

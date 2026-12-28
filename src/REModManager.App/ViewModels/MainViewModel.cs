@@ -134,6 +134,7 @@ public sealed partial class MainViewModel(AppServices services, IDialogs dialogs
     private void Show(GameOverview overview)
     {
         var selected = SelectedMod?.Id;
+        var selectedSet = SelectedSet?.Name;
         Clear();
         HasGame = true;
         LoaderText = Describe(overview.Loader);
@@ -141,6 +142,7 @@ public sealed partial class MainViewModel(AppServices services, IDialogs dialogs
         foreach (var mod in overview.Unmanaged) Unmanaged.Add(mod);
         foreach (var conflict in overview.Conflicts.Where(conflict => conflict.ModIds.Count == 0)) GameConflicts.Add(conflict);
         SelectedMod = Mods.FirstOrDefault(mod => mod.Id == selected) ?? Mods.FirstOrDefault();
+        ShowSets(overview.Sets, selectedSet);
         NotifyLists();
     }
 
@@ -151,6 +153,8 @@ public sealed partial class MainViewModel(AppServices services, IDialogs dialogs
         Mods.Clear();
         Unmanaged.Clear();
         GameConflicts.Clear();
+        SelectedSet = null;
+        Sets.Clear();
         LoaderText = string.Empty;
         NotifyLists();
     }
@@ -159,6 +163,7 @@ public sealed partial class MainViewModel(AppServices services, IDialogs dialogs
     {
         OnPropertyChanged(nameof(HasUnmanaged));
         OnPropertyChanged(nameof(HasNoMods));
+        OnPropertyChanged(nameof(SetStatus));
     }
 
     private void Report(string message, bool isError)

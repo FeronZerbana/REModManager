@@ -2,11 +2,13 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using REModManager.App.Services;
 using REModManager.App.ViewModels;
 using REModManager.App.Views;
+using REModManager.Infrastructure;
 using REModManager.Infrastructure.Games;
 using REModManager.Infrastructure.Storage;
 
@@ -26,6 +28,8 @@ internal sealed class FakeDialogs : IDialogs
 
     public int Confirmations { get; private set; }
 
+    public string? Name { get; set; }
+
     public Task<string?> PickFileAsync(string title, string startFolder, params string[] patterns) => Task.FromResult<string?>(null);
 
     public Task<string?> PickFolderAsync(string title) => Task.FromResult<string?>(null);
@@ -35,6 +39,8 @@ internal sealed class FakeDialogs : IDialogs
         Confirmations++;
         return Task.FromResult(Confirm);
     }
+
+    public Task<string?> PromptAsync(string title, string message, string confirmLabel) => Task.FromResult(Name);
 
     public void OpenExternally(string path)
     {
@@ -108,6 +114,58 @@ public sealed class MainWindowTests : IDisposable
 
         Assert.True(viewModel.MessageIsError);
         Assert.Contains("does not exist", window.FindControl<TextBlock>("MessageText")!.Text);
+    }
+
+    [AvaloniaFact]
+    public async Task ASavedSetIsSelectedAndStaysSelectedAfterAChange()
+    {
+        var (window, viewModel) = await OpenAsync();
+        _dialogs.Name = "Campaign";
+
+        await viewModel.SaveSetCommand.ExecuteAsync(null);
+        await viewModel.ReloadCommand.ExecuteAsync(null);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal("Campaign", viewModel.SelectedSet?.Name);
+        Assert.Equal("Campaign", (window.FindControl<ComboBox>("SetSelector")!.SelectedItem as SetView)?.Name);
+        Assert.Equal("Current mods match Vanilla, Campaign.", window.FindControl<TextBlock>("SetStatusText")!.Text);
+        Assert.True(viewModel.CanEditSet);
+    }
+
+    [AvaloniaFact]
+    public async Task DeletingASetAsksFirst()
+    {
+        var (_, viewModel) = await OpenAsync();
+        _dialogs.Name = "Campaign";
+        await viewModel.SaveSetCommand.ExecuteAsync(null);
+
+        await viewModel.DeleteSetCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, _dialogs.Confirmations);
+        Assert.Equal(["Vanilla", "Campaign"], viewModel.Sets.Select(set => set.Name));
+
+        _dialogs.Confirm = true;
+        await viewModel.DeleteSetCommand.ExecuteAsync(null);
+
+        Assert.Equal("Vanilla", Assert.Single(viewModel.Sets).Name);
+        Assert.False(viewModel.CanEditSet);
+    }
+
+    [AvaloniaFact]
+    public void TheNamePromptReturnsTheTypedName()
+    {
+        var owner = new Window();
+        owner.Show();
+        var prompt = new NamePromptWindow("Save set", "Name:", "Save", 40);
+        var result = prompt.ShowDialog<string?>(owner);
+        Dispatcher.UIThread.RunJobs();
+
+        prompt.FindControl<TextBox>("NameBox")!.Text = "Campaign";
+        prompt.FindControl<Button>("ConfirmButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal("Campaign", result.Result);
+        owner.Close();
     }
 
     [AvaloniaFact]

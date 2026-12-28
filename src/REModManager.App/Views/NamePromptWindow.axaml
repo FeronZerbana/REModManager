@@ -1,0 +1,14 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="REModManager.App.Views.NamePromptWindow"
+        Width="360" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="16" Spacing="12">
+    <TextBlock Name="MessageBlock" TextWrapping="Wrap" />
+    <TextBox Name="NameBox" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Name="CancelButton" Content="Cancel" IsCancel="True" />
+      <Button Name="ConfirmButton" IsDefault="True" />
+    </StackPanel>
+  </StackPanel>
+</Window>

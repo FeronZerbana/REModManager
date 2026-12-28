@@ -27,7 +27,8 @@ public sealed class OverviewBuilder(ModManager manager, ModLibrary library, Load
             conflicts.Add(new Conflict(ConflictSeverity.Error, "Enabled mods will not load until the loader is installed.", []));
 
         var views = state.Mods.Select(entry => View(profile, gamePath, mods[entry.ModId], entry, state, conflicts)).ToList();
-        return new GameOverview(profile, gamePath, status, views, unmanaged, conflicts);
+        var sets = ModSets.All(state).Select(set => new SetView(set.Name, ModSets.Matches(set, state.Mods))).ToList();
+        return new GameOverview(profile, gamePath, status, views, sets, unmanaged, conflicts);
     }
 
     private ModView View(

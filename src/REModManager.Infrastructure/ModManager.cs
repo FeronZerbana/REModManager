@@ -10,7 +10,7 @@ using REModManager.Infrastructure.Storage;
 namespace REModManager.Infrastructure;
 
 /// <summary>Every change to a game's mods goes through this class.</summary>
-public sealed class ModManager(
+public sealed partial class ModManager(
     ModLibrary library, GameStateStore states, DeploymentExecutor executor, IGameProcessProbe processes)
 {
     public LibraryMod Import(GameProfile profile, string gamePath, string source)
@@ -92,7 +92,7 @@ public sealed class ModManager(
             // Describing the files where they are lets the planner move them like any other deployment.
             var current = new ModDeployment(mod.Manifest.Id, null,
                 mod.Files.Select(file => new DeployedFile(folder + file.Path, file.Path, file.Sha256)).ToList());
-            Apply(profile, gamePath, new GameState
+            Apply(profile, gamePath, state with
             {
                 Mods = [.. state.Mods, new ModStateEntry(mod.Manifest.Id, true)],
                 Deployments = [.. state.Deployments, current],
@@ -122,7 +122,9 @@ public sealed class ModManager(
         var ids = library.Load(profile.Id).Select(mod => mod.Manifest.Id).ToList();
         var known = stored.State.Mods.Where(entry => ids.Contains(entry.ModId)).ToList();
         var added = ids.Where(id => known.All(entry => entry.ModId != id)).Select(id => new ModStateEntry(id, false));
-        return stored.State with { Mods = [.. known, .. added] };
+        // Removed mods leave every set, so a later import that reuses the id does not inherit them.
+        var sets = stored.State.Sets.Select(set => set with { Mods = [.. set.Mods.Where(entry => ids.Contains(entry.ModId))] });
+        return stored.State with { Mods = [.. known, .. added], Sets = [.. sets] };
     }
 
     /// <summary>Brings the game folder in line with the state, then saves it.</summary>

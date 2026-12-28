@@ -16,11 +16,16 @@ public sealed record ModView(
     IReadOnlyList<string> ConfigFiles,
     IReadOnlyList<string> LogFiles);
 
+/// <param name="Matches">The set's enabled mods and their order are the current ones.</param>
+public sealed record SetView(string Name, bool Matches);
+
 /// <param name="Mods">In load order.</param>
+/// <param name="Sets">The built-in set first.</param>
 public sealed record GameOverview(
     GameProfile Profile,
     string GamePath,
     LoaderStatus Loader,
     IReadOnlyList<ModView> Mods,
+    IReadOnlyList<SetView> Sets,
     IReadOnlyList<UnmanagedMod> Unmanaged,
     IReadOnlyList<Conflict> Conflicts);

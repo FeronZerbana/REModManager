@@ -15,4 +15,6 @@ public sealed record GameState
     public IReadOnlyList<ModStateEntry> Mods { get; init; } = [];
 
     public IReadOnlyList<ModDeployment> Deployments { get; init; } = [];
+
+    public IReadOnlyList<ModSet> Sets { get; init; } = [];
 }
