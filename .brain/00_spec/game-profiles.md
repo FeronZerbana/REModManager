@@ -5,8 +5,9 @@ updated: 2026-12-28
 
 # Game profiles
 
-A profile is a JSON file. Resident Evil 6 ships embedded in the application. Files in
-`<data folder>/profiles/*.json` add games or override a built-in one with the same `id`.
+A profile is a JSON file. Resident Evil 6 and Resident Evil Revelations 2 ship embedded in the
+application. Files in `<data folder>/profiles/*.json` add games or override a built-in one with the
+same `id`.
 
 ```json
 {
@@ -19,6 +20,13 @@ A profile is a JSON file. Resident Evil 6 ships embedded in the application. Fil
   "steamAppId": 221040
 }
 ```
+
+Built-in profiles:
+
+| `id` | Name | Executable | Architecture | Proxy DLL | Plugin folder | Steam AppID |
+|---|---|---|---|---|---|---|
+| `resident-evil-6` | Resident Evil 6 | `BH6.exe` | `X86` | `dinput8.dll` | `scripts` | `221040` |
+| `resident-evil-revelations-2` | Resident Evil Revelations 2 | `rerev2.exe` | `X86` | `dinput8.dll` | `scripts` | `287290` |
 
 | Field | Rule |
 |---|---|

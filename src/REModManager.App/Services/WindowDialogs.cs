@@ -32,6 +32,9 @@ public sealed class WindowDialogs(Window owner) : IDialogs
     public Task<bool> ConfirmAsync(string title, string message, string confirmLabel) =>
         new ConfirmWindow(title, message, confirmLabel).ShowDialog<bool>(owner);
 
+    public Task<DialogChoice> ChooseAsync(string title, string message, string primaryLabel, string secondaryLabel) =>
+        new ChoiceWindow(title, message, primaryLabel, secondaryLabel).ShowDialog<DialogChoice>(owner);
+
     public Task<string?> PromptAsync(string title, string message, string confirmLabel) =>
         new NamePromptWindow(title, message, confirmLabel, ModSets.MaximumNameLength).ShowDialog<string?>(owner);
 

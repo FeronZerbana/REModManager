@@ -19,6 +19,7 @@ public sealed class OverviewBuilder(ModManager manager, ModLibrary library, Load
         var mods = library.Load(profile.Id).ToDictionary(mod => mod.Manifest.Id);
         var unmanaged = GameFolder.FindUnmanaged(profile, gamePath, state.Deployments);
         var status = loader.GetStatus(profile, gamePath, latestLoader);
+        var pluginFolderExists = Directory.Exists(Path.Combine(gamePath, profile.PluginFolder));
         var enabled = state.Mods.Where(entry => entry.Enabled).Select(entry => mods[entry.ModId]).ToList();
         var conflicts = ConflictAnalyzer
             .Analyze(new ConflictInput(profile, enabled, unmanaged, LoaderSettingsReader.Read(gamePath, profile)))
@@ -28,7 +29,7 @@ public sealed class OverviewBuilder(ModManager manager, ModLibrary library, Load
 
         var views = state.Mods.Select(entry => View(profile, gamePath, mods[entry.ModId], entry, state, conflicts)).ToList();
         var sets = ModSets.All(state).Select(set => new SetView(set.Name, ModSets.Matches(set, state.Mods))).ToList();
-        return new GameOverview(profile, gamePath, status, views, sets, unmanaged, conflicts);
+        return new GameOverview(profile, gamePath, status, pluginFolderExists, views, sets, unmanaged, conflicts);
     }
 
     private ModView View(

@@ -1,5 +1,12 @@
 namespace REModManager.App.Services;
 
+public enum DialogChoice
+{
+    Cancel,
+    Primary,
+    Secondary,
+}
+
 /// <summary>Everything the view model asks the desktop for, so tests can answer instead.</summary>
 public interface IDialogs
 {
@@ -8,6 +15,8 @@ public interface IDialogs
     Task<string?> PickFolderAsync(string title);
 
     Task<bool> ConfirmAsync(string title, string message, string confirmLabel);
+
+    Task<DialogChoice> ChooseAsync(string title, string message, string primaryLabel, string secondaryLabel);
 
     /// <returns>The typed text, or null when cancelled.</returns>
     Task<string?> PromptAsync(string title, string message, string confirmLabel);

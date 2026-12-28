@@ -66,4 +66,48 @@ public sealed class ImportTests : IDisposable
 
         Assert.Throws<ModManagerException>(() => Import(zip));
     }
+
+    [Fact]
+    public void ImportingADllAsAsiRenamesAndDeploysItToThePluginFolder()
+    {
+        var dll = _sandbox.Source("dinput8.dll", Sandbox.PluginDll("gore mod"));
+
+        var mod = _sandbox.Manager.ImportDllAsAsi(_sandbox.Profile, _sandbox.Game, dll, "GoreMod", enable: true);
+
+        Assert.Equal("GoreMod", mod.Manifest.Name);
+        Assert.Equal("GoreMod.asi", mod.Manifest.EntryFile);
+        Assert.True(_sandbox.InGame("scripts/001-goremod/GoreMod.asi"));
+        Assert.True(Assert.Single(_sandbox.Overview().Mods).Enabled);
+    }
+
+    [Theory]
+    [InlineData("GoreMod.asi", "GoreMod")]
+    [InlineData("GoreMod.dll", "GoreMod")]
+    [InlineData("  MyPlugin  ", "MyPlugin")]
+    public void ImportingADllAsAsiStripsKnownExtensionAndWhitespace(string rawName, string expected)
+    {
+        var dll = _sandbox.Source("dinput8.dll", Sandbox.PluginDll("plugin"));
+
+        var mod = _sandbox.Manager.ImportDllAsAsi(_sandbox.Profile, _sandbox.Game, dll, rawName, enable: false);
+
+        Assert.Equal(expected, mod.Manifest.Name);
+        Assert.Equal($"{expected}.asi", mod.Manifest.EntryFile);
+        Assert.False(Assert.Single(_sandbox.Overview().Mods).Enabled);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(".asi")]
+    [InlineData("a/b")]
+    [InlineData("a\\b")]
+    [InlineData("..")]
+    public void ImportingADllAsAsiRejectsInvalidPluginNames(string rawName)
+    {
+        var dll = _sandbox.Source("dinput8.dll", Sandbox.PluginDll("plugin"));
+
+        Assert.Throws<ModManagerException>(() =>
+            _sandbox.Manager.ImportDllAsAsi(_sandbox.Profile, _sandbox.Game, dll, rawName));
+        Assert.Empty(_sandbox.Overview().Mods);
+    }
 }

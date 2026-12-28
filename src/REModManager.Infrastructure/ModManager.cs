@@ -4,10 +4,13 @@ using REModManager.Core.Games;
 using REModManager.Core.Mods;
 using REModManager.Core.State;
 using REModManager.Infrastructure.Deployment;
+using REModManager.Infrastructure.Loader;
 using REModManager.Infrastructure.Mods;
 using REModManager.Infrastructure.Storage;
 
 namespace REModManager.Infrastructure;
+
+public sealed record ForeignProxyAdoptionResult(LibraryMod Mod, string BackupPath);
 
 /// <summary>Every change to a game's mods goes through this class.</summary>
 public sealed partial class ModManager(
@@ -19,6 +22,34 @@ public sealed partial class ModManager(
         var mod = library.Import(profile, source);
         Save(profile, gamePath, state with { Mods = [.. state.Mods, new ModStateEntry(mod.Manifest.Id, false)] });
         return mod;
+    }
+
+    /// <summary>Imports a DLL under a new base name with the .asi extension and optionally deploys it.</summary>
+    public LibraryMod ImportDllAsAsi(GameProfile profile, string gamePath, string source, string pluginName, bool enable = true)
+    {
+        if (!source.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            throw new ModManagerException("Only .dll files can be renamed and imported as .asi.");
+        if (enable) RequireGameClosed(profile);
+
+        var state = LoadState(profile, gamePath);
+        var mod = library.Import(profile, source, pluginName);
+        var next = state with { Mods = [.. state.Mods, new ModStateEntry(mod.Manifest.Id, enable)] };
+        if (!enable)
+        {
+            Save(profile, gamePath, next);
+            return mod;
+        }
+
+        try
+        {
+            Apply(profile, gamePath, next);
+            return mod;
+        }
+        catch
+        {
+            library.Remove(profile.Id, mod.Manifest.Id);
+            throw;
+        }
     }
 
     public void SetEnabled(GameProfile profile, string gamePath, string modId, bool enabled)
@@ -112,6 +143,63 @@ public sealed partial class ModManager(
         }
 
         return Find(profile, mod.Manifest.Id);
+    }
+
+    /// <summary>Backs up a foreign proxy DLL, moves it to the chained slot as a managed mod, and installs the bundled loader.</summary>
+    public ForeignProxyAdoptionResult AdoptForeignProxy(GameProfile profile, string gamePath, LoaderService loader)
+    {
+        RequireGameClosed(profile);
+        if (!loader.HasBundled(profile.Architecture))
+            throw new ModManagerException($"No bundled {profile.Architecture} loader is available. Use Download and install or Install from file.");
+
+        var proxyPath = Path.Combine(gamePath, profile.ProxyDll);
+        if (!File.Exists(proxyPath))
+            throw new ModManagerException($"{profile.ProxyDll} was not found in {gamePath}.");
+
+        var chainedPath = Path.Combine(gamePath, profile.ChainedDll);
+        if (File.Exists(chainedPath))
+            throw new ModManagerException($"{profile.ChainedDll} already exists in the game folder.");
+
+        var state = LoadState(profile, gamePath);
+        var backup = loader.BackupProxy(profile, gamePath);
+        var mod = library.Import(profile, proxyPath);
+        var applied = false;
+        try
+        {
+            library.Save(profile.Id, mod.Manifest with { Mode = DeploymentMode.ChainedProxy });
+            var current = new ModDeployment(
+                mod.Manifest.Id,
+                null,
+                mod.Files.Select(file => new DeployedFile(profile.ProxyDll, file.Path, file.Sha256)).ToList());
+            Apply(profile, gamePath, state with
+            {
+                Mods = [.. state.Mods, new ModStateEntry(mod.Manifest.Id, true)],
+                Deployments = [.. state.Deployments, current],
+            });
+            applied = true;
+            loader.InstallBundled(profile, gamePath);
+        }
+        catch
+        {
+            if (applied)
+            {
+                try
+                {
+                    Apply(profile, gamePath, state);
+                }
+                catch
+                {
+                    // Best-effort rollback before restoring the original proxy backup.
+                }
+            }
+
+            library.Remove(profile.Id, mod.Manifest.Id);
+            if (!File.Exists(proxyPath) && File.Exists(backup))
+                File.Copy(backup, proxyPath, overwrite: true);
+            throw;
+        }
+
+        return new ForeignProxyAdoptionResult(Find(profile, mod.Manifest.Id), backup);
     }
 
     /// <summary>Stored state, completed with library mods it does not list yet.</summary>

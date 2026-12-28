@@ -26,7 +26,7 @@ public sealed class ModLibrary(DataPaths paths, IPeInspector inspector)
             .ToList();
     }
 
-    public LibraryMod Import(GameProfile profile, string source)
+    public LibraryMod Import(GameProfile profile, string source, string? pluginName = null)
     {
         var staging = Path.Combine(paths.Staging, Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(staging);
@@ -37,7 +37,9 @@ public sealed class ModLibrary(DataPaths paths, IPeInspector inspector)
             var architecture = inspector.Inspect(set.Files[entry]).Architecture;
             if (architecture != profile.Architecture)
                 throw new ModManagerException($"{RelativePath.FileName(entry)} is {architecture}, but {profile.Name} needs {profile.Architecture}.");
-            return Store(profile, set.SuggestedName, entry, files, set.Files, ReadHooks(entry, set.Files));
+            var name = pluginName is null ? set.SuggestedName : NormalizePluginName(pluginName);
+            var renamedEntry = pluginName is null ? null : $"{name}.asi";
+            return Store(profile, name, entry, renamedEntry, files, set.Files, ReadHooks(entry, set.Files));
         }
         finally
         {
@@ -107,24 +109,28 @@ public sealed class ModLibrary(DataPaths paths, IPeInspector inspector)
     }
 
     private LibraryMod Store(
-        GameProfile profile, string name, string entry,
+        GameProfile profile, string name, string entry, string? renamedEntry,
         IReadOnlyList<string> files, IReadOnlyDictionary<string, string> sources,
         IReadOnlyList<DeclaredHook> hooks)
     {
         var id = UniqueId(profile.Id, name);
         var root = entry.LastIndexOf('/') + 1;
+        var entryFile = renamedEntry ?? entry[root..];
         var folder = FilesFolder(profile.Id, id);
         try
         {
             foreach (var file in files)
-                FileSystem.Copy(sources[file], FileSystem.Resolve(folder, file[root..]));
+            {
+                var target = file.Equals(entry, StringComparison.OrdinalIgnoreCase) ? entryFile : file[root..];
+                FileSystem.Copy(sources[file], FileSystem.Resolve(folder, target));
+            }
 
             var manifest = new ModManifest
             {
                 Id = id,
                 Name = name,
                 Mode = DeploymentMode.Plugin,
-                EntryFile = entry[root..],
+                EntryFile = entryFile,
                 Architecture = profile.Architecture,
                 Version = inspector.Inspect(sources[entry]).Version?.ToString(),
                 ImportedAt = DateTimeOffset.UtcNow,
@@ -139,6 +145,25 @@ public sealed class ModLibrary(DataPaths paths, IPeInspector inspector)
             Remove(profile.Id, id);
             throw;
         }
+    }
+
+    public static string NormalizePluginName(string rawName)
+    {
+        var trimmed = rawName.Trim();
+        if (trimmed.EndsWith(".asi", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+        {
+            trimmed = trimmed[..^4].Trim();
+        }
+
+        if (trimmed.Length == 0)
+            throw new ModManagerException("Enter a name for the plugin file.");
+        if (trimmed is "." or ".." || trimmed.EndsWith('.') || trimmed.Contains('/') || trimmed.Contains('\\'))
+            throw new ModManagerException($"\"{rawName}\" is not a valid plugin file name.");
+        if (trimmed.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            throw new ModManagerException($"\"{rawName}\" contains invalid file name characters.");
+
+        return trimmed;
     }
 
     private bool IsBundledLoader(string path)

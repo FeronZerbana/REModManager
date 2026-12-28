@@ -1,5 +1,7 @@
 using CommunityToolkit.Mvvm.Input;
+using REModManager.Core.Common;
 using REModManager.Core.Mods;
+using REModManager.Infrastructure.Mods;
 
 namespace REModManager.App.ViewModels;
 
@@ -24,10 +26,73 @@ public sealed partial class MainViewModel
         (game, path) => services.Manager.Import(game, path, source),
         $"Imported {Path.GetFileName(source)}. It is disabled until you turn it on.");
 
+    public async Task ImportDroppedDllAsync(string file)
+    {
+        if (SelectedGame is not { } game || !HasGame)
+        {
+            Report("Select a game before dropping a DLL file.", isError: true);
+            return;
+        }
+
+        if (!file.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+        {
+            Report($"Only .dll files can be dropped here. Got {Path.GetFileName(file)}.", isError: true);
+            return;
+        }
+
+        var rawName = await dialogs.PromptAsync(
+            "Import DLL as .asi",
+            $"Enter the file name for {Path.GetFileName(file)} (the .asi extension is added automatically):",
+            "Import");
+        if (rawName is null) return;
+
+        string cleanName;
+        try
+        {
+            cleanName = ModLibrary.NormalizePluginName(rawName);
+        }
+        catch (ModManagerException exception)
+        {
+            Report(exception.Message, isError: true);
+            return;
+        }
+
+        var enable = true;
+        if (NeedsPreparation)
+        {
+            enable = await dialogs.ConfirmAsync(
+                "Game is not prepared",
+                $"{game.Name} is not prepared yet. Enable \"{cleanName}.asi\" anyway so it deploys to {game.PluginFolder}?",
+                "Enable");
+        }
+
+        await ChangeAsync(
+            (targetGame, path) => services.Manager.ImportDllAsAsi(targetGame, path, file, cleanName, enable),
+            enable
+                ? $"Imported {cleanName}.asi into {game.PluginFolder} and enabled it."
+                : $"Imported {cleanName}.asi into the library. It is disabled until you turn it on.");
+    }
+
     [RelayCommand]
-    private Task ToggleAsync(ModItemViewModel mod) => ChangeAsync(
-        (game, path) => services.Manager.SetEnabled(game, path, mod.Id, mod.Enabled),
-        $"{mod.Name} {(mod.Enabled ? "enabled" : "disabled")}.");
+    private async Task ToggleAsync(ModItemViewModel mod)
+    {
+        if (mod.Enabled && NeedsPreparation && SelectedGame is { } game)
+        {
+            var confirmed = await dialogs.ConfirmAsync(
+                "Game is not prepared",
+                $"{game.Name} is not prepared yet. Enabled mods will not load until you prepare the game. Enable \"{mod.Name}\" anyway?",
+                "Enable");
+            if (!confirmed)
+            {
+                await RefreshAsync();
+                return;
+            }
+        }
+
+        await ChangeAsync(
+            (game, path) => services.Manager.SetEnabled(game, path, mod.Id, mod.Enabled),
+            $"{mod.Name} {(mod.Enabled ? "enabled" : "disabled")}.");
+    }
 
     [RelayCommand]
     private Task MoveUpAsync() => MoveAsync(-1);

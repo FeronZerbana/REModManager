@@ -25,7 +25,13 @@ public sealed record GameOverview(
     GameProfile Profile,
     string GamePath,
     LoaderStatus Loader,
+    bool PluginFolderExists,
     IReadOnlyList<ModView> Mods,
     IReadOnlyList<SetView> Sets,
     IReadOnlyList<UnmanagedMod> Unmanaged,
-    IReadOnlyList<Conflict> Conflicts);
+    IReadOnlyList<Conflict> Conflicts)
+{
+    public bool IsReady =>
+        Loader.Condition is LoaderCondition.Installed or LoaderCondition.Outdated
+        && PluginFolderExists;
+}

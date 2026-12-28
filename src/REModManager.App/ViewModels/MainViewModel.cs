@@ -4,6 +4,7 @@ using REModManager.App.Services;
 using REModManager.Core.Common;
 using REModManager.Core.Conflicts;
 using REModManager.Core.Games;
+using REModManager.Core.Loader;
 using REModManager.Core.Mods;
 using REModManager.Infrastructure;
 using REModManager.Infrastructure.Storage;
@@ -13,6 +14,7 @@ namespace REModManager.App.ViewModels;
 public sealed partial class MainViewModel(AppServices services, IDialogs dialogs) : ObservableObject
 {
     private AppSettings _settings = new();
+    private LoaderCondition _loaderCondition = LoaderCondition.Missing;
 
     public ObservableCollection<GameProfile> Games { get; } = [];
 
@@ -33,6 +35,12 @@ public sealed partial class MainViewModel(AppServices services, IDialogs dialogs
 
     [ObservableProperty]
     public partial string LoaderText { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool NeedsPreparation { get; private set; }
+
+    [ObservableProperty]
+    public partial string PreparationMessage { get; private set; } = string.Empty;
 
     [ObservableProperty]
     public partial string Message { get; private set; } = string.Empty;
@@ -137,7 +145,10 @@ public sealed partial class MainViewModel(AppServices services, IDialogs dialogs
         var selectedSet = SelectedSet?.Name;
         Clear();
         HasGame = true;
+        _loaderCondition = overview.Loader.Condition;
         LoaderText = Describe(overview.Loader);
+        NeedsPreparation = !overview.IsReady;
+        PreparationMessage = DescribePreparation(overview);
         for (var i = 0; i < overview.Mods.Count; i++) Mods.Add(new ModItemViewModel(overview.Mods[i], i + 1));
         foreach (var mod in overview.Unmanaged) Unmanaged.Add(mod);
         foreach (var conflict in overview.Conflicts.Where(conflict => conflict.ModIds.Count == 0)) GameConflicts.Add(conflict);
@@ -149,6 +160,9 @@ public sealed partial class MainViewModel(AppServices services, IDialogs dialogs
     private void Clear()
     {
         HasGame = false;
+        _loaderCondition = LoaderCondition.Missing;
+        NeedsPreparation = false;
+        PreparationMessage = string.Empty;
         SelectedMod = null;
         Mods.Clear();
         Unmanaged.Clear();

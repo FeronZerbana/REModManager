@@ -24,6 +24,11 @@ instance.lock            only one window at a time
 
 Accepted: a `.asi` or `.dll` file (with a sibling `.ini` of the same name), a folder, or a `.zip`.
 
+Dragging a `.dll` file onto the main window prompts for a plugin base name, saves the entry file as
+`<name>.asi` in the library (stripping a trailing `.asi` or `.dll` if typed and rejecting invalid
+file names), deploys it to the game's plugin folder as enabled (or disabled if the game is not
+prepared and the user declines), and refreshes the list.
+
 The plugin is chosen as follows:
 
 1. Copies of the loader itself are ignored.

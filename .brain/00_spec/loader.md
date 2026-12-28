@@ -19,9 +19,26 @@ The network is used only when the user chooses "Check for a newer release" or "D
 
 ## Installation
 
+- Bundled (offline): `Loader/Embedded/loader-win32.zip` (X86) and `loader-x64.zip` (X64) are
+  embedded in `REModManager.Infrastructure`. Preparation installs the matching archive as
+  `<proxyDll>` without network access.
 - Download: version from the `latest` release, asset `<proxy>-Win32.zip` or `-x64.zip` from the
   matching tag, SHA-256 compared with the digest GitHub publishes.
 - From file: a loader DLL or a release archive.
-- Both check identity and architecture, then back up any existing proxy DLL before replacing it.
+- All paths check identity and architecture, back up any existing proxy DLL before replacing it,
+  and create the profile's plugin folder (`scripts/` or `plugins/`).
+
+## Preparing a game
+
+A game is ready when its loader is `Installed` or `Outdated` and its plugin folder exists. If it is
+not ready, the user can still browse and import mods, and the preparation action offers:
+
+- Only plugin folder missing: create the plugin folder.
+- `Missing` or `WrongArchitecture`: confirm, install the bundled loader, and create the plugin
+  folder.
+- `ForeignDll`: present three choices: adopt the existing DLL as the chained proxy
+  (`<proxy>Hooked.dll`, managed in the library) and install the bundled loader; back up and replace
+  it with the bundled loader; or cancel. Adoption refuses if the chained DLL already exists and
+  rolls back if loader installation fails.
 
 A loader installed from a local file is not checked against a publisher hash.

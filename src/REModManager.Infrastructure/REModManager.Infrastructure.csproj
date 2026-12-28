@@ -2,5 +2,6 @@
   <ItemGroup>
     <ProjectReference Include="..\REModManager.Core\REModManager.Core.csproj" />
     <EmbeddedResource Include="Profiles\*.json" LogicalName="Profiles.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Loader\Embedded\*.zip" LogicalName="Loader.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

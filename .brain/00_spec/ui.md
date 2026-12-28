@@ -5,7 +5,12 @@ updated: 2026-12-28
 
 # User interface
 
-One window: game and loader bar, set bar, mod list with actions, detail panel, status line.
+One window: game and loader bar, optional preparation bar, set bar, mod list with actions, detail
+panel, status line.
+
+The preparation bar appears in warning color with a "Prepare game..." action whenever the loader is
+missing, incompatible, replaced by a foreign DLL, or the plugin folder does not exist. The "Loader"
+menu also exposes "Prepare game...".
 
 The set bar has the set selector, "Apply", a "Manage sets" menu and a line naming the sets that match
 the current mods ([Mod sets](mod-sets.md)). The chosen set stays selected while mods change, so it can
@@ -32,8 +37,12 @@ promotional wording.
 ## Behavior
 
 - Keyboard: F5 reload, Alt+Up and Alt+Down change the load order.
-- Removing, adopting, downloading, updating or deleting a set and replacing hooks ask for
-  confirmation; Cancel is the default button.
+- Drag-and-drop: dropping a `.dll` onto the window opens the name prompt, renames the entry to
+  `<name>.asi`, deploys it to the plugin folder, and refreshes the list.
+- Removing, adopting, downloading, preparing, updating or deleting a set, replacing hooks, and
+  enabling mods or applying a non-Vanilla set on an unprepared game ask for confirmation; Cancel is
+  the default button. A foreign proxy DLL uses a three-button choice window (adopt as chained
+  proxy, back up and replace, cancel).
 - `.ini` opens in the system editor. Logs open in a read-only viewer that follows the last 256 KB.
 - A mod may deny readers while the game runs (the Gore Mod does). The viewer says so and shows the
   log once it is released; live following only works for logs opened with read sharing.

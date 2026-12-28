@@ -18,6 +18,64 @@ public sealed class LoaderService(
         info.Exports.Contains(IdentityExport)
         || string.Equals(info.ProductName, ProductName, StringComparison.OrdinalIgnoreCase);
 
+    public bool HasBundled(BinaryArchitecture architecture) =>
+        BundledResourceName(architecture) is { } name
+        && typeof(LoaderService).Assembly.GetManifestResourceInfo(name) is not null;
+
+    /// <returns>The backup of the replaced DLL, or null when there was none.</returns>
+    public string? InstallBundled(GameProfile profile, string gamePath)
+    {
+        if (processes.IsRunning(profile))
+            throw new ModManagerException($"Close {profile.Name} before changing the loader.");
+
+        var resourceName = BundledResourceName(profile.Architecture);
+        using var stream = resourceName is not null
+            ? typeof(LoaderService).Assembly.GetManifestResourceStream(resourceName)
+            : null;
+        if (stream is null)
+            throw new ModManagerException($"No bundled {profile.Architecture} loader is available. Use Download and install or Install from file.");
+
+        Directory.CreateDirectory(paths.Staging);
+        var stagedArchive = Path.Combine(paths.Staging, Guid.NewGuid().ToString("N") + ".zip");
+        try
+        {
+            using (var file = File.Create(stagedArchive))
+            {
+                stream.CopyTo(file);
+            }
+
+            return InstallFromFile(profile, gamePath, stagedArchive);
+        }
+        finally
+        {
+            if (File.Exists(stagedArchive)) File.Delete(stagedArchive);
+        }
+    }
+
+    public void EnsurePluginFolder(GameProfile profile, string gamePath)
+    {
+        if (processes.IsRunning(profile))
+            throw new ModManagerException($"Close {profile.Name} before changing its files.");
+
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(gamePath, profile.PluginFolder));
+        }
+        catch (UnauthorizedAccessException exception)
+        {
+            throw new ModManagerException($"No permission to write to {gamePath}.", exception);
+        }
+    }
+
+    public string BackupProxy(GameProfile profile, string gamePath)
+    {
+        var target = Path.Combine(gamePath, profile.ProxyDll);
+        var name = $"{DateTime.Now:yyyyMMdd-HHmmss-fff}-{profile.ProxyDll}";
+        var backup = Path.Combine(paths.Backups(profile.Id), name);
+        FileSystem.Copy(target, backup);
+        return backup;
+    }
+
     public LoaderStatus GetStatus(GameProfile profile, string gamePath, Version? latestKnown)
     {
         var installed = Path.Combine(gamePath, profile.ProxyDll);
@@ -75,7 +133,9 @@ public sealed class LoaderService(
                 throw new ModManagerException($"{Path.GetFileName(source)} is not Ultimate ASI Loader.");
             if (info.Architecture != profile.Architecture)
                 throw new ModManagerException($"This loader is {info.Architecture}, but {profile.Name} needs {profile.Architecture}.");
-            return Replace(profile, gamePath, staged);
+            var backup = Replace(profile, gamePath, staged);
+            EnsurePluginFolder(profile, gamePath);
+            return backup;
         }
         finally
         {
@@ -113,13 +173,7 @@ public sealed class LoaderService(
         string? backup = null;
         try
         {
-            if (File.Exists(target))
-            {
-                var name = $"{DateTime.Now:yyyyMMdd-HHmmss-fff}-{profile.ProxyDll}";
-                backup = Path.Combine(paths.Backups(profile.Id), name);
-                FileSystem.Copy(target, backup);
-            }
-
+            if (File.Exists(target)) backup = BackupProxy(profile, gamePath);
             File.Copy(staged, target, overwrite: true);
             return backup;
         }
@@ -128,4 +182,11 @@ public sealed class LoaderService(
             throw new ModManagerException($"No permission to write to {gamePath}.", exception);
         }
     }
+
+    private static string? BundledResourceName(BinaryArchitecture architecture) => architecture switch
+    {
+        BinaryArchitecture.X86 => "Loader.loader-win32.zip",
+        BinaryArchitecture.X64 => "Loader.loader-x64.zip",
+        _ => null,
+    };
 }

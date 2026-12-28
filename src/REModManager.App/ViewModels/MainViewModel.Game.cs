@@ -1,5 +1,7 @@
 using CommunityToolkit.Mvvm.Input;
+using REModManager.App.Services;
 using REModManager.Core.Loader;
+using REModManager.Infrastructure;
 
 namespace REModManager.App.ViewModels;
 
@@ -47,6 +49,58 @@ public sealed partial class MainViewModel
         SaveSettings(_settings with { LatestLoaderVersions = versions });
         await RefreshAsync();
         Report($"Latest loader release is {release.Version}.", isError: false);
+    });
+
+    [RelayCommand]
+    private Task PrepareGameAsync() => RunAsync(async () =>
+    {
+        if (SelectedGame is not { } game || !HasGame) return;
+        var path = GamePath;
+
+        if (_loaderCondition is LoaderCondition.Installed or LoaderCondition.Outdated)
+        {
+            await Task.Run(() => services.Loader.EnsurePluginFolder(game, path));
+            Report($"Created the {game.PluginFolder} folder.", isError: false);
+            await RefreshAsync();
+            return;
+        }
+
+        if (_loaderCondition == LoaderCondition.ForeignDll)
+        {
+            var choice = await dialogs.ChooseAsync(
+                "Prepare game",
+                $"Another {game.ProxyDll} is already in {path}.\n\n" +
+                $"Adopt as chained proxy: moves it to {game.ChainedDll} and manages it in the library while installing Ultimate ASI Loader.\n" +
+                "Back up and replace: backs it up and installs Ultimate ASI Loader in its place.",
+                "Adopt as chained proxy",
+                "Back up and replace");
+            if (choice == DialogChoice.Cancel) return;
+
+            if (choice == DialogChoice.Primary)
+            {
+                var result = await Task.Run(() => services.Manager.AdoptForeignProxy(game, path, services.Loader));
+                Report($"Adopted {game.ProxyDll} as {game.ChainedDll} and installed the loader. The previous DLL was saved to {result.BackupPath}.", isError: false);
+            }
+            else
+            {
+                var backup = await Task.Run(() => services.Loader.InstallBundled(game, path));
+                ReportInstalled(backup);
+            }
+
+            await RefreshAsync();
+            return;
+        }
+
+        var architecture = game.Architecture.ToString().ToLowerInvariant();
+        var confirmed = await dialogs.ConfirmAsync(
+            "Prepare game",
+            $"Install the bundled {architecture} Ultimate ASI Loader as {game.ProxyDll} in {path} and create the {game.PluginFolder} folder?",
+            "Prepare");
+        if (!confirmed) return;
+
+        var replacedBackup = await Task.Run(() => services.Loader.InstallBundled(game, path));
+        ReportInstalled(replacedBackup);
+        await RefreshAsync();
     });
 
     [RelayCommand]
@@ -104,6 +158,24 @@ public sealed partial class MainViewModel
             LoaderCondition.WrongArchitecture => "Loader has the wrong architecture",
             LoaderCondition.ForeignDll => "Another DLL is in the loader's place",
             _ => "Loader not installed",
+        };
+    }
+
+    private static string DescribePreparation(GameOverview overview)
+    {
+        var profile = overview.Profile;
+        if (overview.IsReady) return string.Empty;
+
+        return overview.Loader.Condition switch
+        {
+            LoaderCondition.ForeignDll =>
+                $"Another {profile.ProxyDll} is in the loader's place. Prepare the game to adopt it as {profile.ChainedDll} or back it up and replace it.",
+            LoaderCondition.WrongArchitecture =>
+                $"The installed loader has the wrong architecture. Prepare the game to replace it with the {profile.Architecture.ToString().ToLowerInvariant()} loader.",
+            LoaderCondition.Installed or LoaderCondition.Outdated when !overview.PluginFolderExists =>
+                $"The {profile.PluginFolder} folder does not exist yet. Prepare the game to create it.",
+            _ =>
+                $"{profile.ProxyDll} (Ultimate ASI Loader) is not installed. Prepare the game to install it and create the {profile.PluginFolder} folder.",
         };
     }
 }

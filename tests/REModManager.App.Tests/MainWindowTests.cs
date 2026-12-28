@@ -29,6 +29,10 @@ internal sealed class FakeDialogs : IDialogs
 
     public int Confirmations { get; private set; }
 
+    public DialogChoice Choice { get; set; } = DialogChoice.Cancel;
+
+    public int Choices { get; private set; }
+
     public string? Name { get; set; }
 
     public string? File { get; set; }
@@ -41,6 +45,12 @@ internal sealed class FakeDialogs : IDialogs
     {
         Confirmations++;
         return Task.FromResult(Confirm);
+    }
+
+    public Task<DialogChoice> ChooseAsync(string title, string message, string primaryLabel, string secondaryLabel)
+    {
+        Choices++;
+        return Task.FromResult(Choice);
     }
 
     public Task<string?> PromptAsync(string title, string message, string confirmLabel) => Task.FromResult(Name);

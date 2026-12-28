@@ -1,0 +1,9 @@
+{
+  "id": "resident-evil-revelations-2",
+  "name": "Resident Evil Revelations 2",
+  "executable": "rerev2.exe",
+  "architecture": "X86",
+  "proxyDll": "dinput8.dll",
+  "pluginFolder": "scripts",
+  "steamAppId": 287290
+}

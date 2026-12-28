@@ -7,6 +7,14 @@ updated: 2026-12-28
 
 ## Unreleased
 
+- Built-in profile for Resident Evil Revelations 2 (`rerev2.exe`, X86, Steam AppID `287290`).
+- Bundled Win32 and x64 Ultimate ASI Loader archives for offline game preparation.
+- Assisted "Prepare game..." bar and workflow, including `scripts/` creation, three-way `ForeignDll`
+  handling (adopt as chained proxy, back up and replace, cancel), and confirmation before enabling
+  mods or applying a non-Vanilla set on an unprepared game.
+- Drag-and-drop `.dll` import on the main window: prompts for a plugin name, stores and deploys it
+  as `<name>.asi` in the plugin folder, and refreshes the mod list.
+
 Phase 2: named mod sets with a built-in Vanilla, switched in one transaction, and the `remod.json`
 hook manifest.
 

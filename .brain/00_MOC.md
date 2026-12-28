@@ -49,3 +49,4 @@ Single source of truth for decisions, contracts and context. Every new note is l
 - [0005 No speculative layers](03_context/decisions/0005-minimal-abstractions.md)
 - [0006 Sets are snapshots](03_context/decisions/0006-sets-are-snapshots.md)
 - [0007 Hooks are declared, not discovered](03_context/decisions/0007-hook-declarations.md)
+- [0008 Bundled loader and assisted game preparation](03_context/decisions/0008-bundled-loader-and-game-preparation.md)

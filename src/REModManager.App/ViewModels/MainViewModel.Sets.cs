@@ -30,10 +30,19 @@ public sealed partial class MainViewModel
     }
 
     [RelayCommand]
-    private Task ApplySetAsync()
+    private async Task ApplySetAsync()
     {
-        if (SelectedSet is not { } set) return Task.CompletedTask;
-        return ChangeAsync((game, path) => services.Manager.ApplySet(game, path, set.Name), $"Set \"{set.Name}\" applied.");
+        if (SelectedSet is not { } set) return;
+        if (!ModSets.IsVanilla(set.Name) && NeedsPreparation && SelectedGame is { } game)
+        {
+            var confirmed = await dialogs.ConfirmAsync(
+                "Game is not prepared",
+                $"{game.Name} is not prepared yet. Enabled mods will not load until you prepare the game. Apply \"{set.Name}\" anyway?",
+                "Apply");
+            if (!confirmed) return;
+        }
+
+        await ChangeAsync((game, path) => services.Manager.ApplySet(game, path, set.Name), $"Set \"{set.Name}\" applied.");
     }
 
     [RelayCommand]
