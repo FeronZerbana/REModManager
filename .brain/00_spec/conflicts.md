@@ -20,7 +20,8 @@ Conflicts inform; only duplicate target files block an operation.
 
 ## Declared hooks
 
-The manager cannot discover what a mod patches. Addresses can be written by hand in `mod.json`:
+The manager cannot discover what a mod patches. Addresses come from the author's
+[hook manifest](hook-manifest.md), or are written by hand in `mod.json`:
 
 ```json
 "declaredHooks": [ { "address": "0x01162560", "length": 5, "description": "sScene::updateFade" } ]

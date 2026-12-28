@@ -11,7 +11,7 @@ Several `dinput8.dll` style mods cannot coexist: each one wants to be the same f
 REModManager keeps every mod in its own library and deploys the enabled ones as plugins of
 Ultimate ASI Loader.
 
-## In scope (Phase 1)
+## In scope (Phases 1 and 2)
 
 | Requirement | Where |
 |---|---|
@@ -23,10 +23,12 @@ Ultimate ASI Loader.
 | Load order | [Deployment](deployment.md) |
 | Open `.ini` files and view `.log` files | [User interface](ui.md) |
 | Conflict warnings | [Conflicts](conflicts.md) |
+| Save and switch named sets of mods | [Mod sets](mod-sets.md) |
+| Read the hooks an author declares | [Hook manifest](hook-manifest.md) |
 
 ## Out of scope
 
-- Mod presets and automatic hook discovery (Phase 2).
+- Automatic hook discovery.
 - `.arc` asset mods (Phase 3). Importing a package with `nativePC` is refused.
 - `.7z` and `.rar` archives.
 - Verified Linux support. See [Testing](../03_context/testing.md).

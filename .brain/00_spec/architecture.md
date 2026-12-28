@@ -21,6 +21,8 @@ REModManager.App  ->  REModManager.Infrastructure  ->  REModManager.Core
 |---|---|
 | `GameProfile` | What a supported game looks like |
 | `ModLibrary` | The manager's copy of every mod |
+| `ModSets` | Rules of named sets: arrange, match, name |
+| `HookManifest` | Contents of `remod.json` |
 | `DeploymentLayout` | Library file to game path |
 | `DeploymentPlanner` | Pure diff from deployed to desired state |
 | `DeploymentExecutor` | Applies a plan as one transaction |

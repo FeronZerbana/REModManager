@@ -14,20 +14,24 @@ Single source of truth for decisions, contracts and context. Every new note is l
 
 ## Specifications
 
-- [Product scope](00_spec/product-scope.md): what Phase 1 does and does not do.
+- [Product scope](00_spec/product-scope.md): what the manager does and does not do.
 - [Architecture](00_spec/architecture.md): projects, dependencies and main types.
 - [Game profiles](00_spec/game-profiles.md): adding a game, finding its folder.
 - [Mod library](00_spec/mod-library.md): import rules, manifest, data folder, adoption.
 - [Deployment](00_spec/deployment.md): game folder layout, load order, file safety.
 - [Loader](00_spec/loader.md): detection, installation and download verification.
 - [Conflicts](00_spec/conflicts.md): the rules and their limits.
+- [Mod sets](00_spec/mod-sets.md): saved load orders, Vanilla and switching.
+- [Hook manifest](00_spec/hook-manifest.md): `remod.json`, the hooks an author declares.
 - [User interface](00_spec/ui.md): layout, theme and what is deliberately left out.
 
 ## Plan and tasks
 
 - [Phase 1 implementation](01_plan/phase-1-implementation.md)
+- [Phase 2 implementation](01_plan/phase-2-implementation.md)
 - [Roadmap](01_plan/roadmap.md)
 - [Phase 1 tasks](02_tasks/phase-1-tasks.md)
+- [Phase 2 tasks](02_tasks/phase-2-tasks.md)
 
 ## Context
 
@@ -43,3 +47,5 @@ Single source of truth for decisions, contracts and context. Every new note is l
 - [0003 Numbered folders for load order](03_context/decisions/0003-numbered-folders.md)
 - [0004 Adoption is explicit](03_context/decisions/0004-explicit-adoption.md)
 - [0005 No speculative layers](03_context/decisions/0005-minimal-abstractions.md)
+- [0006 Sets are snapshots](03_context/decisions/0006-sets-are-snapshots.md)
+- [0007 Hooks are declared, not discovered](03_context/decisions/0007-hook-declarations.md)

@@ -13,7 +13,7 @@ updated: 2026-12-28
 settings.json            selected game, game paths, latest loader version seen
 profiles/                extra game profiles
 library/<game>/<mod>/    mod.json and files/
-state/<game>.json        load order, enabled mods, deployed files with hashes
+state/<game>.json        load order, enabled mods, sets, deployed files with hashes
 backups/<game>/          replaced loader DLLs and hand-modified binaries
 downloads/               loader archives
 logs/manager.log         what the manager did
@@ -31,7 +31,8 @@ The plugin is chosen as follows:
 3. Among several DLLs, the one named like the proxy DLL wins.
 4. More than one candidate is an error.
 
-Everything in the plugin's folder and below travels with it. The plugin must match the game's
+Everything in the plugin's folder and below travels with it, except the
+[hook manifest](hook-manifest.md) next to the plugin, which is read and left out. The plugin must match the game's
 architecture. Archives are limited to 2000 entries and 1 GB, and no entry may leave its folder.
 
 ## mod.json
@@ -42,7 +43,7 @@ architecture. Archives are limited to 2000 entries and 1 GB, and no entry may le
 | `mode` | `Plugin` or `ChainedProxy` |
 | `entryFile` | the plugin, with its original name |
 | `companionFiles` | `.ini` and `.log` names relative to the game folder |
-| `declaredHooks` | optional, see [Conflicts](conflicts.md) |
+| `declaredHooks` | optional, see [Hook manifest](hook-manifest.md) and [Conflicts](conflicts.md) |
 
 Companion files are found by scanning the plugin for names ending in `.ini` or `.log`, and can be
 added with "Link another file". They are shown when they exist and are never moved or removed.

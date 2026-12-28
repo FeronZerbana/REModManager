@@ -5,10 +5,9 @@ updated: 2026-12-28
 
 # Roadmap
 
-## Phase 2: profiles and diagnostics
+## Phase 2: sets and diagnostics (done)
 
-- Named sets of enabled mods (Campaign, Mercenaries, Vanilla).
-- Hook manifest shipped by mod authors, building on `declaredHooks`.
+See [Mod sets](../00_spec/mod-sets.md) and [Hook manifest](../00_spec/hook-manifest.md).
 
 ## Phase 3: assets
 
