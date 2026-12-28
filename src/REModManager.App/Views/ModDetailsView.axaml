@@ -7,6 +7,11 @@
              x:DataType="vm:MainViewModel">
   <ScrollViewer>
     <StackPanel Margin="12" Spacing="12" IsVisible="{Binding SelectedMod, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <Border Classes="panel" BorderThickness="1" CornerRadius="2" Padding="4"
+              IsVisible="{Binding SelectedMod.HasPreview, FallbackValue=False}">
+        <Image Name="DetailPreview" Source="{Binding SelectedMod.PreviewImage}" MaxHeight="180" Stretch="Uniform" />
+      </Border>
+
       <StackPanel Spacing="2">
         <TextBlock Name="DetailName" Classes="heading" Text="{Binding SelectedMod.Name}" TextWrapping="Wrap" />
         <TextBlock Classes="muted" Text="{Binding SelectedMod.Version, StringFormat='Version: {0}'}" />
@@ -38,9 +43,11 @@
         <ItemsControl ItemsSource="{Binding SelectedMod.ConfigFiles}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:FileItem">
-              <Grid ColumnDefinitions="*,Auto" Margin="0,1">
+              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6" Margin="0,1">
                 <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding FullPath}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                <Button Grid.Column="1" Content="Open" CommandParameter="{Binding}"
+                <Button Grid.Column="1" Content="Edit" CommandParameter="{Binding}"
+                        Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).EditConfigCommand}" />
+                <Button Grid.Column="2" Content="Open" CommandParameter="{Binding}"
                         Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenConfigCommand}" />
               </Grid>
             </DataTemplate>

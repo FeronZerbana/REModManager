@@ -6,12 +6,13 @@ updated: 2026-12-28
 # Architecture
 
 ```
-REModManager.App  ->  REModManager.Infrastructure  ->  REModManager.Core
+REModManager.App  ->  REModManager.Infrastructure  ->  REModManager.Rescript  ->  REModManager.Core
 ```
 
 | Project | Contains | Must not contain |
 |---|---|---|
-| Core | models, deployment planner, layout, conflict rules, path validation | disk, network, UI |
+| Core | models, deployment planner, layout, INI boolean parser, conflict rules, path validation | disk, network, UI |
+| Rescript | `rescript.yaml` serialization (`YamlDotNet`), package validation, pack and extract | UI, deployment state |
 | Infrastructure | files, JSON, Steam, PE reading, loader download, `ModManager` | UI |
 | App | Avalonia views, view models, dialogs, theme, composition root | file rules |
 

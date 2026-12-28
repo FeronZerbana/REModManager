@@ -1,3 +1,4 @@
+using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using REModManager.Core.Conflicts;
 using REModManager.Core.Mods;
@@ -24,6 +25,10 @@ public sealed partial class ModItemViewModel(ModView view, int position) : Obser
     public string Name => View.Mod.Manifest.Name;
 
     public string Version => View.Mod.Manifest.Version ?? "Unknown";
+
+    public Bitmap? PreviewImage { get; } = LoadPreview(view.PreviewImagePath);
+
+    public bool HasPreview => PreviewImage is not null;
 
     public bool IsChained => View.Mod.Manifest.Mode == DeploymentMode.ChainedProxy;
 
@@ -63,4 +68,18 @@ public sealed partial class ModItemViewModel(ModView view, int position) : Obser
         { Folder: { } folder } => folder,
         _ => "Game folder",
     };
+
+    private static Bitmap? LoadPreview(string? path)
+    {
+        if (string.IsNullOrEmpty(path) || !File.Exists(path)) return null;
+        try
+        {
+            using var stream = new MemoryStream(File.ReadAllBytes(path));
+            return new Bitmap(stream);
+        }
+        catch
+        {
+            return null;
+        }
+    }
 }

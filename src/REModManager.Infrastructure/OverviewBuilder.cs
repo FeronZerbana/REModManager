@@ -42,8 +42,10 @@ public sealed class OverviewBuilder(ModManager manager, ModLibrary library, Load
         {
             null => FileSystem.ListFiles(library.FilesFolder(profile.Id, entry.ModId))
                 .Select(path => FileSystem.Resolve(library.FilesFolder(profile.Id, entry.ModId), path)),
-            { Folder: { } folder } => FileSystem.ListFiles(FileSystem.Resolve(gamePath, folder))
-                .Select(path => FileSystem.Resolve(gamePath, $"{folder}/{path}")),
+            { Folder: { } folder } => deployment.Files
+                .Select(file => FileSystem.Resolve(gamePath, file.GamePath))
+                .Concat(FileSystem.ListFiles(FileSystem.Resolve(gamePath, folder))
+                    .Select(path => FileSystem.Resolve(gamePath, $"{folder}/{path}"))),
             _ => deployment.Files.Select(file => FileSystem.Resolve(gamePath, file.GamePath)),
         };
         var companions = mod.Manifest.CompanionFiles.Select(path => FileSystem.Resolve(gamePath, path));
@@ -55,6 +57,7 @@ public sealed class OverviewBuilder(ModManager manager, ModLibrary library, Load
             deployment,
             conflicts.Where(conflict => conflict.ModIds.Contains(entry.ModId)).ToList(),
             files.Where(path => path.EndsWith(".ini", StringComparison.OrdinalIgnoreCase)).ToList(),
-            files.Where(path => path.EndsWith(".log", StringComparison.OrdinalIgnoreCase)).ToList());
+            files.Where(path => path.EndsWith(".log", StringComparison.OrdinalIgnoreCase)).ToList(),
+            library.PreviewPath(profile.Id, entry.ModId, mod.Manifest));
     }
 }

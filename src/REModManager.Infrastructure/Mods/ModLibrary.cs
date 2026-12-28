@@ -5,15 +5,24 @@ using REModManager.Core.Mods;
 using REModManager.Infrastructure.Games;
 using REModManager.Infrastructure.Loader;
 using REModManager.Infrastructure.Storage;
+using REModManager.Rescript;
 
 namespace REModManager.Infrastructure.Mods;
 
 /// <summary>The manager's own copy of every mod: library/{game}/{mod}/mod.json and files/.</summary>
-public sealed class ModLibrary(DataPaths paths, IPeInspector inspector)
+public sealed partial class ModLibrary(DataPaths paths, IPeInspector inspector)
 {
     private const string ManifestName = "mod.json";
+    private const string PreviewFileName = "preview.png";
 
     public string FilesFolder(string gameId, string modId) => Path.Combine(paths.Library(gameId), modId, "files");
+
+    public string? PreviewPath(string gameId, string modId, ModManifest manifest)
+    {
+        if (manifest.PreviewImage is null) return null;
+        var path = FileSystem.Resolve(Path.Combine(paths.Library(gameId), modId), manifest.PreviewImage);
+        return File.Exists(path) ? path : null;
+    }
 
     public IReadOnlyList<LibraryMod> Load(string gameId)
     {
@@ -37,7 +46,7 @@ public sealed class ModLibrary(DataPaths paths, IPeInspector inspector)
             var architecture = inspector.Inspect(set.Files[entry]).Architecture;
             if (architecture != profile.Architecture)
                 throw new ModManagerException($"{RelativePath.FileName(entry)} is {architecture}, but {profile.Name} needs {profile.Architecture}.");
-            var name = pluginName is null ? set.SuggestedName : NormalizePluginName(pluginName);
+            var name = pluginName is null ? set.SuggestedName : PluginName.Normalize(pluginName);
             var renamedEntry = pluginName is null ? null : $"{name}.asi";
             return Store(profile, name, entry, renamedEntry, files, set.Files, ReadHooks(entry, set.Files));
         }
@@ -147,24 +156,7 @@ public sealed class ModLibrary(DataPaths paths, IPeInspector inspector)
         }
     }
 
-    public static string NormalizePluginName(string rawName)
-    {
-        var trimmed = rawName.Trim();
-        if (trimmed.EndsWith(".asi", StringComparison.OrdinalIgnoreCase) ||
-            trimmed.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
-        {
-            trimmed = trimmed[..^4].Trim();
-        }
-
-        if (trimmed.Length == 0)
-            throw new ModManagerException("Enter a name for the plugin file.");
-        if (trimmed is "." or ".." || trimmed.EndsWith('.') || trimmed.Contains('/') || trimmed.Contains('\\'))
-            throw new ModManagerException($"\"{rawName}\" is not a valid plugin file name.");
-        if (trimmed.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
-            throw new ModManagerException($"\"{rawName}\" contains invalid file name characters.");
-
-        return trimmed;
-    }
+    public static string NormalizePluginName(string rawName) => PluginName.Normalize(rawName);
 
     private bool IsBundledLoader(string path)
     {

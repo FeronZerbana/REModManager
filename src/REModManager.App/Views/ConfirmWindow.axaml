@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="REModManager.App.Views.ConfirmWindow"
+        Icon="avares://REModManager/Assets/Icon.ico"
         Width="460" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner">
   <StackPanel Margin="16" Spacing="16">

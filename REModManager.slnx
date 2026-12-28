@@ -3,6 +3,7 @@
     <Project Path="src/REModManager.App/REModManager.App.csproj" />
     <Project Path="src/REModManager.Core/REModManager.Core.csproj" />
     <Project Path="src/REModManager.Infrastructure/REModManager.Infrastructure.csproj" />
+    <Project Path="src/REModManager.Rescript/REModManager.Rescript.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/REModManager.App.Tests/REModManager.App.Tests.csproj" />

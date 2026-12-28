@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.Input;
 using REModManager.Core.Common;
 using REModManager.Core.Mods;
 using REModManager.Infrastructure.Mods;
+using REModManager.Rescript;
 
 namespace REModManager.App.ViewModels;
 
@@ -11,7 +12,7 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private async Task ImportFileAsync()
     {
-        var file = await dialogs.PickFileAsync("Import a mod", string.Empty, "*.asi", "*.dll", "*.zip");
+        var file = await dialogs.PickFileAsync("Import a mod", string.Empty, "*.rescript", "*.asi", "*.dll", "*.zip");
         if (file is not null) await ImportAsync(file);
     }
 
@@ -22,9 +23,77 @@ public sealed partial class MainViewModel
         if (folder is not null) await ImportAsync(folder);
     }
 
-    public Task ImportAsync(string source) => ChangeAsync(
-        (game, path) => services.Manager.Import(game, path, source),
-        $"Imported {Path.GetFileName(source)}. It is disabled until you turn it on.");
+    public Task ImportAsync(string source) =>
+        source.EndsWith(RescriptPackage.Extension, StringComparison.OrdinalIgnoreCase)
+            ? ImportRescriptAsync(source)
+            : ChangeAsync(
+                (game, path) => services.Manager.Import(game, path, source),
+                $"Imported {Path.GetFileName(source)}. It is disabled until you turn it on.");
+
+    public Task ImportDroppedFileAsync(string file) =>
+        file.EndsWith(RescriptPackage.Extension, StringComparison.OrdinalIgnoreCase)
+            ? ImportRescriptAsync(file)
+            : ImportDroppedDllAsync(file);
+
+    public async Task ImportRescriptAsync(string file)
+    {
+        if (SelectedGame is not { } game || !HasGame)
+        {
+            Report("Select a game before importing a .rescript package.", isError: true);
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var path = GamePath;
+            var preview = await Task.Run(() => services.Manager.InspectRescript(game, path, file));
+            var manifest = preview.Manifest;
+            var enableWhenNew = true;
+
+            switch (preview.Kind)
+            {
+                case RescriptInstallKind.Upgrade:
+                    if (!await dialogs.ConfirmAsync(
+                        "Update mod",
+                        $"Update \"{manifest.Name}\" from {preview.ExistingVersion} to {manifest.Version}? Your configuration values and load order are preserved.",
+                        "Update"))
+                        return;
+                    break;
+                case RescriptInstallKind.Downgrade:
+                    if (!await dialogs.ConfirmAsync(
+                        "Downgrade mod",
+                        $"Warning: \"{manifest.Name}\" {manifest.Version} is older than installed version {preview.ExistingVersion}. Downgrade anyway? Your configuration values and load order are preserved.",
+                        "Downgrade"))
+                        return;
+                    break;
+                case RescriptInstallKind.Reinstall:
+                    if (!await dialogs.ConfirmAsync(
+                        "Reinstall mod",
+                        $"\"{manifest.Name}\" {manifest.Version} is already installed. Reinstall it? Your configuration values and load order are preserved.",
+                        "Reinstall"))
+                        return;
+                    break;
+                case RescriptInstallKind.New when NeedsPreparation:
+                    enableWhenNew = await dialogs.ConfirmAsync(
+                        "Game is not prepared",
+                        $"{game.Name} is not prepared yet. Enable \"{manifest.Name}\" ({manifest.Version}) anyway so it deploys to {game.PluginFolder}?",
+                        "Enable");
+                    break;
+            }
+
+            await Task.Run(() => services.Manager.ImportRescript(game, path, file, enableWhenNew));
+            var status = preview.Kind switch
+            {
+                RescriptInstallKind.Upgrade => $"Updated {manifest.Name} to {manifest.Version}.",
+                RescriptInstallKind.Downgrade => $"Downgraded {manifest.Name} to {manifest.Version}.",
+                RescriptInstallKind.Reinstall => $"Reinstalled {manifest.Name} ({manifest.Version}).",
+                _ when enableWhenNew => $"Imported {manifest.Name} ({manifest.Version}) into {game.PluginFolder} and enabled it.",
+                _ => $"Imported {manifest.Name} ({manifest.Version}) into the library.",
+            };
+            Report(status, isError: false);
+            await RefreshAsync();
+        });
+    }
 
     public async Task ImportDroppedDllAsync(string file)
     {
@@ -36,7 +105,7 @@ public sealed partial class MainViewModel
 
         if (!file.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
         {
-            Report($"Only .dll files can be dropped here. Got {Path.GetFileName(file)}.", isError: true);
+            Report($"Only .dll or .rescript files can be dropped here. Got {Path.GetFileName(file)}.", isError: true);
             return;
         }
 
@@ -163,6 +232,19 @@ public sealed partial class MainViewModel
 
         await ChangeAsync((_, _) => services.Manager.LoadHookManifest(game, mod.Id, file), $"Hook manifest loaded for {mod.Name}.");
     }
+
+    [RelayCommand]
+    private Task EditConfigAsync(FileItem file) => RunAsync(async () =>
+    {
+        if (!File.Exists(file.FullPath))
+        {
+            Report($"{file.Name} was not found.", isError: true);
+            return;
+        }
+
+        if (await dialogs.EditConfigAsync($"Edit {file.Name}", file.FullPath))
+            Report($"Saved boolean settings in {file.Name}.", isError: false);
+    });
 
     [RelayCommand]
     private Task OpenConfigAsync(FileItem file) => RunAsync(() =>

@@ -38,7 +38,10 @@ promotional wording.
 
 - Keyboard: F5 reload, Alt+Up and Alt+Down change the load order.
 - Drag-and-drop: dropping a `.dll` onto the window opens the name prompt, renames the entry to
-  `<name>.asi`, deploys it to the plugin folder, and refreshes the list.
+  `<name>.asi`, deploys it to the plugin folder, and refreshes the list. Dropping a `.rescript`
+  imports or upgrades/downgrades it using `rescript.yaml` without prompting for a file name.
+- Mod details show an optional preview PNG from `.rescript` packages and an **Edit** button next to
+  **Open** on `.ini` files to toggle boolean settings in `ConfigWindow`.
 - Removing, adopting, downloading, preparing, updating or deleting a set, replacing hooks, and
   enabling mods or applying a non-Vanilla set on an unprepared game ask for confirmation; Cancel is
   the default button. A foreign proxy DLL uses a three-button choice window (adopt as chained
@@ -47,3 +50,4 @@ promotional wording.
 - A mod may deny readers while the game runs (the Gore Mod does). The viewer says so and shows the
   log once it is released; live following only works for logs opened with read sharing.
 - Operations run one at a time; the window is disabled meanwhile.
+- All windows use the project `Icon.ico`.

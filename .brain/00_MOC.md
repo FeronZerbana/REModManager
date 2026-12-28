@@ -23,6 +23,7 @@ Single source of truth for decisions, contracts and context. Every new note is l
 - [Conflicts](00_spec/conflicts.md): the rules and their limits.
 - [Mod sets](00_spec/mod-sets.md): saved load orders, Vanilla and switching.
 - [Hook manifest](00_spec/hook-manifest.md): `remod.json`, the hooks an author declares.
+- [.rescript packages](00_spec/rescript-package.md): packaged plugins, upgrades, preview PNG, boolean INI editor.
 - [User interface](00_spec/ui.md): layout, theme and what is deliberately left out.
 
 ## Plan and tasks
@@ -50,3 +51,4 @@ Single source of truth for decisions, contracts and context. Every new note is l
 - [0006 Sets are snapshots](03_context/decisions/0006-sets-are-snapshots.md)
 - [0007 Hooks are declared, not discovered](03_context/decisions/0007-hook-declarations.md)
 - [0008 Bundled loader and assisted game preparation](03_context/decisions/0008-bundled-loader-and-game-preparation.md)
+- [0009 .rescript packages and boolean INI editor](03_context/decisions/0009-rescript-package-and-boolean-ini-editor.md)

@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\REModManager.Core\REModManager.Core.csproj" />
+    <ProjectReference Include="..\REModManager.Rescript\REModManager.Rescript.csproj" />
     <EmbeddedResource Include="Profiles\*.json" LogicalName="Profiles.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Loader\Embedded\*.zip" LogicalName="Loader.%(Filename)%(Extension)" />
   </ItemGroup>

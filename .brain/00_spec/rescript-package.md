@@ -1,0 +1,45 @@
+---
+tags: [spec, rescript]
+updated: 2026-12-28
+---
+
+# .rescript packages
+
+A `.rescript` file is a ZIP archive packaged with a `rescript.yaml` manifest at its root. Reading,
+validating, packing and extracting `.rescript` archives live in the standalone `REModManager.Rescript`
+class library so both the desktop app and a future CLI share the same package rules.
+
+## rescript.yaml
+
+```yaml
+Name: GoreMod
+Version: 1.2.0
+Image: assets/preview.png
+Config: re6_gore_deaths.ini
+ConfigTarget: root
+```
+
+| Field | Rule |
+|---|---|
+| `Name` | required; normalized plugin base name, deployed as `<Name>.asi` |
+| `Version` | required; compared numerically for upgrade, downgrade, or reinstall detection |
+| `Image` | optional relative path to a `.png` stored as `preview.png` in the library folder |
+| `Config` | optional relative path to a `.ini` file |
+| `ConfigTarget` | optional: `plugin` (default, inside `scripts/NNN-id/`) or `root` (game folder) |
+
+The package must contain one `.asi` or `.dll` plugin (excluding bundled copies of Ultimate ASI Loader)
+and must not contain `nativePC` asset folders. A sibling `remod.json` is imported into `declaredHooks`.
+
+## Upgrades, downgrades and reinstalls
+
+When importing a `.rescript` whose `Name` matches an existing mod in the library:
+
+- Higher version asks to update; lower version warns and asks to downgrade; equal version asks to reinstall.
+- Enabled state, load order position, and user-edited `.ini` values are preserved. New keys from the
+  incoming `.ini` are merged into the user's configuration.
+
+## Boolean configuration editor
+
+Any mod with a `.ini` file exposes an **Edit** button next to **Open** in the details panel.
+`ConfigWindow` lists strict boolean (`true`/`false`) keys grouped by `[Section]` as check boxes and
+updates only changed boolean lines on save, preserving comments, order and all other settings.

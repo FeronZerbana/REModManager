@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="YamlDotNet" />
+    <ProjectReference Include="..\REModManager.Core\REModManager.Core.csproj" />
+  </ItemGroup>
+</Project>

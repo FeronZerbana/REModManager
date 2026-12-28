@@ -18,6 +18,8 @@ public interface IDialogs
 
     Task<DialogChoice> ChooseAsync(string title, string message, string primaryLabel, string secondaryLabel);
 
+    Task<bool> EditConfigAsync(string title, string filePath);
+
     /// <returns>The typed text, or null when cancelled.</returns>
     Task<string?> PromptAsync(string title, string message, string confirmLabel);
 

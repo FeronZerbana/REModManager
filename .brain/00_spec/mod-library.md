@@ -22,7 +22,10 @@ instance.lock            only one window at a time
 
 ## Import
 
-Accepted: a `.asi` or `.dll` file (with a sibling `.ini` of the same name), a folder, or a `.zip`.
+Accepted: a `.rescript` package, `.asi` or `.dll` file (with a sibling `.ini` of the same name), a folder, or a `.zip`.
+
+See [.rescript packages](rescript-package.md) for `rescript.yaml` manifests, versioned upgrades/downgrades,
+preview images and `ConfigTarget` rules.
 
 Dragging a `.dll` file onto the main window prompts for a plugin base name, saves the entry file as
 `<name>.asi` in the library (stripping a trailing `.asi` or `.dll` if typed and rejecting invalid

@@ -38,6 +38,13 @@ public static class DeploymentLayout
         var isEntry = libraryPath.Equals(manifest.EntryFile, StringComparison.OrdinalIgnoreCase);
         if (folder is null) return isEntry ? profile.ChainedDll : libraryPath;
 
+        if (manifest.ConfigTarget == ConfigTarget.Root
+            && manifest.ConfigFile is not null
+            && libraryPath.Equals(manifest.ConfigFile, StringComparison.OrdinalIgnoreCase))
+        {
+            return RelativePath.FileName(libraryPath);
+        }
+
         // Keeping the original base name preserves "<module name>.ini" lookups.
         return isEntry ? $"{folder}/{Path.ChangeExtension(libraryPath, ".asi")}" : $"{folder}/{libraryPath}";
     }

@@ -53,6 +53,8 @@ internal sealed class FakeDialogs : IDialogs
         return Task.FromResult(Choice);
     }
 
+    public Task<bool> EditConfigAsync(string title, string filePath) => Task.FromResult(false);
+
     public Task<string?> PromptAsync(string title, string message, string confirmLabel) => Task.FromResult(Name);
 
     public void OpenExternally(string path)

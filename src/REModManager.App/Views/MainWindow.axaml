@@ -9,6 +9,7 @@
         x:Class="REModManager.App.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Title="REModManager"
+        Icon="avares://REModManager/Assets/Icon.ico"
         Width="1100" Height="660" MinWidth="880" MinHeight="460"
         DragDrop.AllowDrop="True"
         WindowStartupLocation="CenterScreen">

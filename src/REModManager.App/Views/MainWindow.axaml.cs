@@ -34,6 +34,6 @@ public partial class MainWindow : Window
         if (files is null || files.Count == 0) return;
 
         foreach (var file in files)
-            await viewModel.ImportDroppedDllAsync(file);
+            await viewModel.ImportDroppedFileAsync(file);
     }
 }

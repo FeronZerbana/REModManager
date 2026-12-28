@@ -97,11 +97,14 @@ public static class DeploymentPlanner
         foreach (var file in mod.Files)
         {
             var record = current?.Files.FirstOrDefault(item => PathComparer.Equals(item.LibraryPath, file.LibraryPath));
-            var currentPath = current?.Folder is null ? file.GamePath : current.Folder + file.GamePath[mod.Folder!.Length..];
+            var insideFolder = mod.Folder is not null && file.GamePath.StartsWith(mod.Folder + "/", StringComparison.OrdinalIgnoreCase);
+            var currentPath = current?.Folder is not null && insideFolder
+                ? current.Folder + file.GamePath[mod.Folder!.Length..]
+                : file.GamePath;
             var exists = filesOnDisk.ContainsKey(currentPath) && !withdrawn.Contains(currentPath);
 
             // A file inside the mod's own folder belongs to it even if the game created it there.
-            if (exists && record is null && current?.Folder is null)
+            if (exists && record is null && (!insideFolder || current?.Folder is null))
                 throw new ModManagerException(
                     $"{currentPath} already exists in the game folder and was not installed by REModManager.");
 

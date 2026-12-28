@@ -1,0 +1,137 @@
+using REModManager.Core.Common;
+using REModManager.Core.Mods;
+using REModManager.Rescript;
+
+namespace REModManager.Core.Tests;
+
+public sealed class RescriptTests : IDisposable
+{
+    private readonly Sandbox _sandbox = new();
+
+    public void Dispose() => _sandbox.Dispose();
+
+    private string CreateRescript(
+        string archiveName,
+        string name,
+        string version,
+        byte[]? dll = null,
+        string? imageRelative = null,
+        string? configRelative = null,
+        string? configContent = null,
+        ConfigTarget configTarget = ConfigTarget.Plugin)
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(_sandbox.Sources, Path.GetFileNameWithoutExtension(archiveName))).FullName;
+        var yaml = RescriptYaml.Serialize(new RescriptManifest(name, version, imageRelative, configRelative, configTarget));
+        File.WriteAllText(Path.Combine(folder, RescriptYaml.FileName), yaml);
+        File.WriteAllBytes(Path.Combine(folder, "dinput8.dll"), dll ?? Sandbox.PluginDll($"{name}-{version}"));
+
+        if (imageRelative is not null)
+        {
+            var imgPath = Path.Combine(folder, imageRelative.Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(Path.GetDirectoryName(imgPath)!);
+            File.WriteAllBytes(imgPath, [0x89, 0x50, 0x4E, 0x47]);
+        }
+
+        if (configRelative is not null)
+        {
+            var cfgPath = Path.Combine(folder, configRelative.Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(Path.GetDirectoryName(cfgPath)!);
+            File.WriteAllText(cfgPath, configContent ?? "[General]\nenabled = true\n");
+        }
+
+        var output = Path.Combine(_sandbox.Sources, archiveName);
+        RescriptPackage.Pack(folder, output, overwrite: true);
+        return output;
+    }
+
+    [Fact]
+    public void PackAndImportRescriptDeploysRenamedAsiPreviewAndRootConfig()
+    {
+        var pkg = CreateRescript(
+            "GoreMod-1.0.rescript",
+            "GoreMod",
+            "1.0.0",
+            imageRelative: "assets/preview.png",
+            configRelative: "re6_gore_deaths.ini",
+            configContent: "[General]\nenabled = true\n",
+            configTarget: ConfigTarget.Root);
+
+        var preview = _sandbox.Manager.InspectRescript(_sandbox.Profile, _sandbox.Game, pkg);
+        Assert.Equal(RescriptInstallKind.New, preview.Kind);
+
+        var mod = _sandbox.Manager.ImportRescript(_sandbox.Profile, _sandbox.Game, pkg, enableWhenNew: true);
+
+        Assert.Equal("GoreMod", mod.Manifest.Name);
+        Assert.Equal("1.0.0", mod.Manifest.Version);
+        Assert.Equal("GoreMod.asi", mod.Manifest.EntryFile);
+        Assert.True(_sandbox.InGame("scripts/001-goremod/GoreMod.asi"));
+        Assert.True(_sandbox.InGame("re6_gore_deaths.ini"));
+        Assert.False(_sandbox.InGame("scripts/001-goremod/preview.png"));
+
+        var view = Assert.Single(_sandbox.Overview().Mods);
+        Assert.NotNull(view.PreviewImagePath);
+        Assert.True(File.Exists(view.PreviewImagePath));
+        Assert.Contains(_sandbox.GameFile("re6_gore_deaths.ini"), view.ConfigFiles);
+    }
+
+    [Fact]
+    public void UpgradeAndDowngradePreserveLoadOrderEnabledStateAndUserConfig()
+    {
+        var first = CreateRescript("First.rescript", "FirstMod", "1.0.0");
+        var goreV1 = CreateRescript(
+            "Gore-1.0.rescript",
+            "GoreMod",
+            "1.0.0",
+            configRelative: "gore.ini",
+            configContent: "[General]\nenabled = true\nport = 7766\n");
+        var last = CreateRescript("Last.rescript", "LastMod", "1.0.0");
+
+        _sandbox.Manager.ImportRescript(_sandbox.Profile, _sandbox.Game, first, enableWhenNew: true);
+        _sandbox.Manager.ImportRescript(_sandbox.Profile, _sandbox.Game, goreV1, enableWhenNew: true);
+        _sandbox.Manager.ImportRescript(_sandbox.Profile, _sandbox.Game, last, enableWhenNew: true);
+
+        var deployedIni = _sandbox.GameFile("scripts/002-goremod/gore.ini");
+        File.WriteAllText(deployedIni, "[General]\nenabled = false\nport = 9999\n");
+
+        var goreV2 = CreateRescript(
+            "Gore-1.2.rescript",
+            "GoreMod",
+            "1.2.0",
+            configRelative: "gore.ini",
+            configContent: "[General]\nenabled = true\nport = 7766\nnew_flag = true\n");
+        var upgradePreview = _sandbox.Manager.InspectRescript(_sandbox.Profile, _sandbox.Game, goreV2);
+        Assert.Equal(RescriptInstallKind.Upgrade, upgradePreview.Kind);
+        Assert.Equal("1.0.0", upgradePreview.ExistingVersion);
+
+        _sandbox.Manager.ImportRescript(_sandbox.Profile, _sandbox.Game, goreV2);
+
+        var mods = _sandbox.Overview().Mods;
+        Assert.Equal(["FirstMod", "GoreMod", "LastMod"], mods.Select(item => item.Mod.Manifest.Name));
+        Assert.True(mods[1].Enabled);
+        Assert.Equal("1.2.0", mods[1].Mod.Manifest.Version);
+
+        var merged = File.ReadAllText(deployedIni);
+        Assert.Contains("enabled = false", merged);
+        Assert.Contains("port = 9999", merged);
+        Assert.Contains("new_flag = true", merged);
+
+        var downgradePreview = _sandbox.Manager.InspectRescript(_sandbox.Profile, _sandbox.Game, goreV1);
+        Assert.Equal(RescriptInstallKind.Downgrade, downgradePreview.Kind);
+        Assert.Equal("1.2.0", downgradePreview.ExistingVersion);
+
+        _sandbox.Manager.ImportRescript(_sandbox.Profile, _sandbox.Game, goreV1);
+        Assert.Equal("1.0.0", _sandbox.Overview().Mods[1].Mod.Manifest.Version);
+        Assert.Contains("enabled = false", File.ReadAllText(deployedIni));
+    }
+
+    [Fact]
+    public void RejectsDirectoryWithoutRescriptYamlOrWithInvalidPaths()
+    {
+        var emptyDir = Directory.CreateDirectory(Path.Combine(_sandbox.Sources, "invalid")).FullName;
+        Assert.Throws<ModManagerException>(() => RescriptPackage.ValidateDirectory(emptyDir));
+
+        File.WriteAllText(Path.Combine(emptyDir, RescriptYaml.FileName), "Name: Bad\nVersion: 1.0\nImage: ../hack.png\n");
+        File.WriteAllBytes(Path.Combine(emptyDir, "dinput8.dll"), Sandbox.PluginDll("bad"));
+        Assert.Throws<ModManagerException>(() => RescriptPackage.ValidateDirectory(emptyDir));
+    }
+}

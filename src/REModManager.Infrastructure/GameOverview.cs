@@ -14,7 +14,8 @@ public sealed record ModView(
     ModDeployment? Deployment,
     IReadOnlyList<Conflict> Conflicts,
     IReadOnlyList<string> ConfigFiles,
-    IReadOnlyList<string> LogFiles);
+    IReadOnlyList<string> LogFiles,
+    string? PreviewImagePath = null);
 
 /// <param name="Matches">The set's enabled mods and their order are the current ones.</param>
 public sealed record SetView(string Name, bool Matches);
