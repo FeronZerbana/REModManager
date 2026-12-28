@@ -78,6 +78,13 @@ public sealed partial class ModManager(
         library.Save(profile.Id, manifest with { CompanionFiles = [.. manifest.CompanionFiles, relative] });
     }
 
+    /// <summary>Replaces the mod's declared hooks with those of a remod.json. Only the library changes.</summary>
+    public void LoadHookManifest(GameProfile profile, string modId, string file)
+    {
+        var manifest = Find(profile, modId).Manifest;
+        library.Save(profile.Id, manifest with { DeclaredHooks = HookManifestFile.Read(file) });
+    }
+
     /// <summary>Takes control of a plugin that is already in the game folder. It stays enabled.</summary>
     public LibraryMod Adopt(GameProfile profile, string gamePath, UnmanagedMod unmanaged)
     {

@@ -21,6 +21,13 @@ public sealed record DeclaredHook
     public int Length { get; init; } = 5;
 
     public string? Description { get; init; }
+
+    /// <summary>JSON can hold nulls the types do not allow. Bad addresses only warn, missing ones are refused.</summary>
+    public static void RequireComplete(IReadOnlyList<DeclaredHook>? hooks, string source)
+    {
+        if (hooks is null || hooks.Any(hook => hook?.Address is null))
+            throw new ModManagerException($"{source}: every hook needs an address.");
+    }
 }
 
 /// <summary>Contents of mod.json in the library.</summary>
@@ -50,6 +57,7 @@ public sealed record ModManifest
     {
         RelativePath.Require(EntryFile);
         foreach (var file in CompanionFiles) RelativePath.Require(file);
+        DeclaredHook.RequireComplete(DeclaredHooks, $"mod.json of {Id}");
     }
 }
 

@@ -37,7 +37,7 @@ public sealed class ModLibrary(DataPaths paths, IPeInspector inspector)
             var architecture = inspector.Inspect(set.Files[entry]).Architecture;
             if (architecture != profile.Architecture)
                 throw new ModManagerException($"{RelativePath.FileName(entry)} is {architecture}, but {profile.Name} needs {profile.Architecture}.");
-            return Store(profile, set.SuggestedName, entry, files, set.Files);
+            return Store(profile, set.SuggestedName, entry, files, set.Files, ReadHooks(entry, set.Files));
         }
         finally
         {
@@ -89,15 +89,27 @@ public sealed class ModLibrary(DataPaths paths, IPeInspector inspector)
 
         var entry = candidates[0];
         var root = entry[..(entry.LastIndexOf('/') + 1)];
-        var files = names.Where(name => name.StartsWith(root, StringComparison.OrdinalIgnoreCase)).ToList();
+        // The hook manifest describes the mod to the manager, so it is read but never deployed.
+        var files = names
+            .Where(name => name.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+            .Where(name => !name.Equals(root + HookManifest.FileName, StringComparison.OrdinalIgnoreCase))
+            .ToList();
         if (files.Any(name => name[root.Length..].StartsWith("nativePC", StringComparison.OrdinalIgnoreCase)))
             throw new ModManagerException("This mod replaces game assets (nativePC). Asset mods are not supported yet.");
         return (entry, files);
     }
 
+    /// <summary>Hooks declared by the manifest that sits next to the plugin, if there is one.</summary>
+    private static IReadOnlyList<DeclaredHook> ReadHooks(string entry, IReadOnlyDictionary<string, string> sources)
+    {
+        var manifest = entry[..(entry.LastIndexOf('/') + 1)] + HookManifest.FileName;
+        return sources.TryGetValue(manifest, out var path) ? HookManifestFile.Read(path) : [];
+    }
+
     private LibraryMod Store(
         GameProfile profile, string name, string entry,
-        IReadOnlyList<string> files, IReadOnlyDictionary<string, string> sources)
+        IReadOnlyList<string> files, IReadOnlyDictionary<string, string> sources,
+        IReadOnlyList<DeclaredHook> hooks)
     {
         var id = UniqueId(profile.Id, name);
         var root = entry.LastIndexOf('/') + 1;
@@ -117,6 +129,7 @@ public sealed class ModLibrary(DataPaths paths, IPeInspector inspector)
                 Version = inspector.Inspect(sources[entry]).Version?.ToString(),
                 ImportedAt = DateTimeOffset.UtcNow,
                 CompanionFiles = CompanionFileScanner.Scan(sources[entry]),
+                DeclaredHooks = hooks,
             };
             Save(profile.Id, manifest);
             return Read(profile.Id, Path.Combine(paths.Library(profile.Id), id));

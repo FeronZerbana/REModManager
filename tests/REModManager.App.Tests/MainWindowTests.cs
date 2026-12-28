@@ -8,6 +8,7 @@ using Avalonia.VisualTree;
 using REModManager.App.Services;
 using REModManager.App.ViewModels;
 using REModManager.App.Views;
+using REModManager.Core.Tests;
 using REModManager.Infrastructure;
 using REModManager.Infrastructure.Games;
 using REModManager.Infrastructure.Storage;
@@ -30,7 +31,9 @@ internal sealed class FakeDialogs : IDialogs
 
     public string? Name { get; set; }
 
-    public Task<string?> PickFileAsync(string title, string startFolder, params string[] patterns) => Task.FromResult<string?>(null);
+    public string? File { get; set; }
+
+    public Task<string?> PickFileAsync(string title, string startFolder, params string[] patterns) => Task.FromResult(File);
 
     public Task<string?> PickFolderAsync(string title) => Task.FromResult<string?>(null);
 
@@ -114,6 +117,28 @@ public sealed class MainWindowTests : IDisposable
 
         Assert.True(viewModel.MessageIsError);
         Assert.Contains("does not exist", window.FindControl<TextBlock>("MessageText")!.Text);
+    }
+
+    [AvaloniaFact]
+    public async Task LoadingAHookManifestListsTheHooksAndAsksBeforeReplacingThem()
+    {
+        var (_, viewModel) = await OpenAsync();
+        var plugin = Path.Combine(_root, "Gore.asi");
+        File.WriteAllBytes(plugin, TestPe.Build(payload: "gore"));
+        await viewModel.ImportAsync(plugin);
+        _dialogs.File = Path.Combine(_root, "hooks.json");
+        File.WriteAllText(_dialogs.File, """{ "schema": 1, "hooks": [ { "address": "0x01162560" } ] }""");
+
+        await viewModel.LoadHookManifestCommand.ExecuteAsync(null);
+
+        Assert.Equal(0, _dialogs.Confirmations);
+        Assert.Equal("0x01162560, 5 bytes", Assert.Single(viewModel.SelectedMod!.Hooks));
+
+        File.WriteAllText(_dialogs.File, """{ "schema": 1, "hooks": [] }""");
+        await viewModel.LoadHookManifestCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, _dialogs.Confirmations);
+        Assert.True(viewModel.SelectedMod!.HasHooks);
     }
 
     [AvaloniaFact]

@@ -65,6 +65,19 @@
 
       <Button Content="Link another file..." Command="{Binding AddCompanionFileCommand}" />
 
+      <StackPanel Spacing="4">
+        <TextBlock Classes="heading" Text="Declared hooks" />
+        <TextBlock Classes="muted" Text="None declared." IsVisible="{Binding !SelectedMod.HasHooks, FallbackValue=False}" />
+        <ItemsControl ItemsSource="{Binding SelectedMod.Hooks}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="sys:String">
+              <TextBlock Classes="muted" Text="{Binding}" TextWrapping="Wrap" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button Content="Load hook manifest..." Command="{Binding LoadHookManifestCommand}" />
+      </StackPanel>
+
       <StackPanel Spacing="2">
         <TextBlock Classes="heading" Text="Files" />
         <ItemsControl ItemsSource="{Binding SelectedMod.Files}">

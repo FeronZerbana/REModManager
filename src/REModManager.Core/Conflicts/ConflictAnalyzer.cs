@@ -105,10 +105,13 @@ public static class ConflictAnalyzer
             {
                 var (first, second) = (hooks[i], hooks[j]);
                 if (first.mod == second.mod || first.Start >= second.End || second.Start >= first.End) continue;
-                yield return Between(ConflictSeverity.Warning, [first.mod, second.mod], $"declare overlapping hooks at {first.hook.Address} and {second.hook.Address}.");
+                yield return Between(ConflictSeverity.Warning, [first.mod, second.mod], $"declare overlapping hooks at {Describe(first.hook)} and {Describe(second.hook)}.");
             }
         }
     }
+
+    private static string Describe(DeclaredHook hook) =>
+        string.IsNullOrWhiteSpace(hook.Description) ? hook.Address : $"{hook.Address} ({hook.Description})";
 
     private static IEnumerable<LibraryMod> ChainedMods(ConflictInput input) =>
         input.EnabledMods.Where(mod => mod.Manifest.Mode == DeploymentMode.ChainedProxy);

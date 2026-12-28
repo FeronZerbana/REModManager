@@ -9,6 +9,7 @@
     <PackageReference Include="xunit.runner.visualstudio" />
     <PackageReference Include="Avalonia.Headless.XUnit" />
     <ProjectReference Include="..\..\src\REModManager.App\REModManager.App.csproj" />
+    <Compile Include="..\REModManager.Core.Tests\TestPe.cs" Link="TestPe.cs" />
     <Using Include="Xunit" />
   </ItemGroup>
 </Project>

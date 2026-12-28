@@ -84,6 +84,22 @@ public sealed partial class MainViewModel
     }
 
     [RelayCommand]
+    private async Task LoadHookManifestAsync()
+    {
+        if (SelectedGame is not { } game || SelectedMod is not { } mod) return;
+        var file = await dialogs.PickFileAsync("Load a hook manifest", string.Empty, "*.json");
+        if (file is null) return;
+        if (mod.HasHooks)
+        {
+            var confirmed = await dialogs.ConfirmAsync(
+                "Replace hooks", $"Replace the hooks declared for \"{mod.Name}\" with those in {Path.GetFileName(file)}?", "Replace");
+            if (!confirmed) return;
+        }
+
+        await ChangeAsync((_, _) => services.Manager.LoadHookManifest(game, mod.Id, file), $"Hook manifest loaded for {mod.Name}.");
+    }
+
+    [RelayCommand]
     private Task OpenConfigAsync(FileItem file) => RunAsync(() =>
     {
         dialogs.OpenExternally(file.FullPath);

@@ -47,6 +47,16 @@ public sealed partial class ModItemViewModel(ModView view, int position) : Obser
 
     public IReadOnlyList<string> Files => [.. View.Mod.Files.Select(file => file.Path)];
 
+    public bool HasHooks => View.Mod.Manifest.DeclaredHooks.Count > 0;
+
+    public IReadOnlyList<string> Hooks => [.. View.Mod.Manifest.DeclaredHooks.Select(Describe)];
+
+    private static string Describe(DeclaredHook hook)
+    {
+        var text = $"{hook.Address}, {hook.Length} bytes";
+        return string.IsNullOrWhiteSpace(hook.Description) ? text : $"{text}: {hook.Description}";
+    }
+
     public string Location => View.Deployment switch
     {
         null => "Not deployed",
