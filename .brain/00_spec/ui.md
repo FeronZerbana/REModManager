@@ -30,4 +30,6 @@ promotional wording.
 - Keyboard: F5 reload, Alt+Up and Alt+Down change the load order.
 - Removing, adopting and downloading ask for confirmation; Cancel is the default button.
 - `.ini` opens in the system editor. Logs open in a read-only viewer that follows the last 256 KB.
+- A mod may deny readers while the game runs (the Gore Mod does). The viewer says so and shows the
+  log once it is released; live following only works for logs opened with read sharing.
 - Operations run one at a time; the window is disabled meanwhile.

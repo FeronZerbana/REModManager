@@ -125,4 +125,20 @@ public sealed class MainWindowTests : IDisposable
         Assert.Equal("first line", window.FindControl<TextBox>("LogText")!.Text);
         window.Close();
     }
+
+    [AvaloniaFact]
+    public void TheLogViewerExplainsALogThatDeniesReaders()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "File sharing is only enforced on Windows.");
+        Directory.CreateDirectory(_root);
+        var path = Path.Combine(_root, "game.log");
+        using var writer = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
+
+        var window = new LogWindow(path);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Contains("without sharing it", window.FindControl<TextBox>("LogText")!.Text);
+        window.Close();
+    }
 }

@@ -8,6 +8,7 @@ namespace REModManager.App.Views;
 public partial class LogWindow : Window
 {
     private const int TailBytes = 256 * 1024;
+    private const int SharingViolation = 32;
 
     private readonly string _path = string.Empty;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
@@ -42,10 +43,16 @@ public partial class LogWindow : Window
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            LogText.Text = exception.Message;
+            LogText.Text = Describe(exception);
             _shown = (-1, default);
         }
     }
+
+    // Mods that open their log with fopen_s deny readers until the game closes it.
+    private static string Describe(Exception exception) =>
+        (exception.HResult & 0xFFFF) == SharingViolation
+            ? "Another program, usually the game, is holding this log without sharing it. It appears here once released."
+            : exception.Message;
 
     private static string ReadTail(string path)
     {

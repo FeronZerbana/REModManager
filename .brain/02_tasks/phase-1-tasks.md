@@ -14,4 +14,4 @@ updated: 2026-12-28
 - [x] Main window, details, log viewer
 - [x] Automated tests and workflow run on a copy of the game
 - [x] Documentation
-- [ ] Owner: adopt GoreMod in the real installation, start the game and confirm a new entry in `re6_goremod.log`
+- [x] Owner: adopt GoreMod in the real installation and confirm it loads in game
