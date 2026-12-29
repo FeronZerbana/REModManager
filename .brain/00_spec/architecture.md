@@ -7,12 +7,14 @@ updated: 2026-12-28
 
 ```
 REModManager.App  ->  REModManager.Infrastructure  ->  REModManager.Rescript  ->  REModManager.Core
+REModManager.Cli   ->  REModManager.Rescript      ->  REModManager.Core
 ```
 
 | Project | Contains | Must not contain |
 |---|---|---|
 | Core | models, deployment planner, layout, INI boolean parser, conflict rules, path validation | disk, network, UI |
 | Rescript | `rescript.yaml` serialization (`YamlDotNet`), package validation, pack and extract | UI, deployment state |
+| Cli | `rescript` command-line tool (`init`, `validate`, `pack`, `inspect`) | UI, deployment state |
 | Infrastructure | files, JSON, Steam, PE reading, loader download, `ModManager` | UI |
 | App | Avalonia views, view models, dialogs, theme, composition root | file rules |
 

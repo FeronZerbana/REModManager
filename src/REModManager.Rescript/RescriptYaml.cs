@@ -15,9 +15,7 @@ public static class RescriptYaml
         .IgnoreUnmatchedProperties()
         .Build();
 
-    private static readonly ISerializer Serializer = new SerializerBuilder()
-        .ConfigureDefaultValuesHandling(DefaultValuesHandling.OmitNull)
-        .Build();
+    private static readonly ISerializer Serializer = new SerializerBuilder().Build();
 
     public static RescriptManifest Parse(string yaml, string source = FileName)
     {
@@ -35,7 +33,13 @@ public static class RescriptYaml
             throw new ModManagerException($"{source}: manifest cannot be empty.");
 
         var target = ParseTarget(dto.ConfigTarget, source);
-        return new RescriptManifest(dto.Name ?? string.Empty, dto.Version ?? string.Empty, dto.Image, dto.Config, target).Validate();
+        return new RescriptManifest(
+            dto.Name ?? string.Empty,
+            dto.Version ?? string.Empty,
+            dto.PreviewImage,
+            dto.Config,
+            target,
+            dto.Description).Validate();
     }
 
     public static string Serialize(RescriptManifest manifest)
@@ -45,9 +49,10 @@ public static class RescriptYaml
         {
             Name = validated.Name,
             Version = validated.Version,
-            Image = validated.Image,
-            Config = validated.Config,
-            ConfigTarget = validated.Config is null ? null : validated.ConfigTarget.ToString().ToLowerInvariant(),
+            Description = validated.Description ?? string.Empty,
+            PreviewImage = validated.PreviewImage ?? string.Empty,
+            Config = validated.Config ?? string.Empty,
+            ConfigTarget = validated.ConfigTarget.ToString().ToLowerInvariant(),
         };
         return Serializer.Serialize(dto);
     }
@@ -69,7 +74,9 @@ public static class RescriptYaml
 
         public string? Version { get; set; }
 
-        public string? Image { get; set; }
+        public string? Description { get; set; }
+
+        public string? PreviewImage { get; set; }
 
         public string? Config { get; set; }
 

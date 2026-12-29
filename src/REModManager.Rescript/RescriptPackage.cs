@@ -33,8 +33,8 @@ public static class RescriptPackage
         if (files.Any(path => path.StartsWith("nativePC", StringComparison.OrdinalIgnoreCase)))
             throw new ModManagerException("Asset mods (nativePC) cannot be packaged as .rescript.");
 
-        if (manifest.Image is not null && !fileMap.ContainsKey(manifest.Image))
-            throw new ModManagerException($"Image \"{manifest.Image}\" declared in {RescriptYaml.FileName} was not found.");
+        if (manifest.PreviewImage is not null && !fileMap.ContainsKey(manifest.PreviewImage))
+            throw new ModManagerException($"PreviewImage \"{manifest.PreviewImage}\" declared in {RescriptYaml.FileName} was not found.");
 
         if (manifest.Config is not null && !fileMap.ContainsKey(manifest.Config))
             throw new ModManagerException($"Config \"{manifest.Config}\" declared in {RescriptYaml.FileName} was not found.");

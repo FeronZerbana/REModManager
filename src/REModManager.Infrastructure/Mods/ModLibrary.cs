@@ -13,7 +13,7 @@ namespace REModManager.Infrastructure.Mods;
 public sealed partial class ModLibrary(DataPaths paths, IPeInspector inspector)
 {
     private const string ManifestName = "mod.json";
-    private const string PreviewFileName = "preview.png";
+    private const string ImagesFolderName = "images";
 
     public string FilesFolder(string gameId, string modId) => Path.Combine(paths.Library(gameId), modId, "files");
 
@@ -22,6 +22,15 @@ public sealed partial class ModLibrary(DataPaths paths, IPeInspector inspector)
         if (manifest.PreviewImage is null) return null;
         var path = FileSystem.Resolve(Path.Combine(paths.Library(gameId), modId), manifest.PreviewImage);
         return File.Exists(path) ? path : null;
+    }
+
+    public IReadOnlyList<string> GalleryPaths(string gameId, string modId, ModManifest manifest)
+    {
+        var modFolder = Path.Combine(paths.Library(gameId), modId);
+        return manifest.GalleryImages
+            .Select(relative => FileSystem.Resolve(modFolder, relative))
+            .Where(File.Exists)
+            .ToList();
     }
 
     public IReadOnlyList<LibraryMod> Load(string gameId)

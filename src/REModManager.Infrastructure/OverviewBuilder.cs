@@ -58,6 +58,7 @@ public sealed class OverviewBuilder(ModManager manager, ModLibrary library, Load
             conflicts.Where(conflict => conflict.ModIds.Contains(entry.ModId)).ToList(),
             files.Where(path => path.EndsWith(".ini", StringComparison.OrdinalIgnoreCase)).ToList(),
             files.Where(path => path.EndsWith(".log", StringComparison.OrdinalIgnoreCase)).ToList(),
-            library.PreviewPath(profile.Id, entry.ModId, mod.Manifest));
+            library.PreviewPath(profile.Id, entry.ModId, mod.Manifest),
+            library.GalleryPaths(profile.Id, entry.ModId, mod.Manifest));
     }
 }

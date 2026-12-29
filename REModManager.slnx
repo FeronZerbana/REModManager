@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/REModManager.App/REModManager.App.csproj" />
+    <Project Path="src/REModManager.Cli/REModManager.Cli.csproj" />
     <Project Path="src/REModManager.Core/REModManager.Core.csproj" />
     <Project Path="src/REModManager.Infrastructure/REModManager.Infrastructure.csproj" />
     <Project Path="src/REModManager.Rescript/REModManager.Rescript.csproj" />

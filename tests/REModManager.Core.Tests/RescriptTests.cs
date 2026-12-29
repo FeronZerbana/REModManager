@@ -18,10 +18,12 @@ public sealed class RescriptTests : IDisposable
         string? imageRelative = null,
         string? configRelative = null,
         string? configContent = null,
-        ConfigTarget configTarget = ConfigTarget.Plugin)
+        ConfigTarget configTarget = ConfigTarget.Plugin,
+        string? description = null,
+        params string[] extraPngs)
     {
         var folder = Directory.CreateDirectory(Path.Combine(_sandbox.Sources, Path.GetFileNameWithoutExtension(archiveName))).FullName;
-        var yaml = RescriptYaml.Serialize(new RescriptManifest(name, version, imageRelative, configRelative, configTarget));
+        var yaml = RescriptYaml.Serialize(new RescriptManifest(name, version, imageRelative, configRelative, configTarget, description));
         File.WriteAllText(Path.Combine(folder, RescriptYaml.FileName), yaml);
         File.WriteAllBytes(Path.Combine(folder, "dinput8.dll"), dll ?? Sandbox.PluginDll($"{name}-{version}"));
 
@@ -30,6 +32,13 @@ public sealed class RescriptTests : IDisposable
             var imgPath = Path.Combine(folder, imageRelative.Replace('/', Path.DirectorySeparatorChar));
             Directory.CreateDirectory(Path.GetDirectoryName(imgPath)!);
             File.WriteAllBytes(imgPath, [0x89, 0x50, 0x4E, 0x47]);
+        }
+
+        foreach (var extra in extraPngs)
+        {
+            var extraPath = Path.Combine(folder, extra.Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(Path.GetDirectoryName(extraPath)!);
+            File.WriteAllBytes(extraPath, [0x89, 0x50, 0x4E, 0x47]);
         }
 
         if (configRelative is not null)
@@ -54,23 +63,31 @@ public sealed class RescriptTests : IDisposable
             imageRelative: "assets/preview.png",
             configRelative: "re6_gore_deaths.ini",
             configContent: "[General]\nenabled = true\n",
-            configTarget: ConfigTarget.Root);
+            configTarget: ConfigTarget.Root,
+            description: "Restores gore scenes.",
+            extraPngs: ["assets/alpha.png", "assets/zeta.png"]);
 
         var preview = _sandbox.Manager.InspectRescript(_sandbox.Profile, _sandbox.Game, pkg);
         Assert.Equal(RescriptInstallKind.New, preview.Kind);
+        Assert.Equal("Restores gore scenes.", preview.Manifest.Description);
 
         var mod = _sandbox.Manager.ImportRescript(_sandbox.Profile, _sandbox.Game, pkg, enableWhenNew: true);
 
         Assert.Equal("GoreMod", mod.Manifest.Name);
         Assert.Equal("1.0.0", mod.Manifest.Version);
+        Assert.Equal("Restores gore scenes.", mod.Manifest.Description);
         Assert.Equal("GoreMod.asi", mod.Manifest.EntryFile);
         Assert.True(_sandbox.InGame("scripts/001-goremod/GoreMod.asi"));
         Assert.True(_sandbox.InGame("re6_gore_deaths.ini"));
         Assert.False(_sandbox.InGame("scripts/001-goremod/preview.png"));
+        Assert.False(_sandbox.InGame("scripts/001-goremod/assets/alpha.png"));
 
         var view = Assert.Single(_sandbox.Overview().Mods);
         Assert.NotNull(view.PreviewImagePath);
         Assert.True(File.Exists(view.PreviewImagePath));
+        Assert.NotNull(view.GalleryImagePaths);
+        Assert.Equal(3, view.GalleryImagePaths.Count);
+        Assert.Equal(view.PreviewImagePath, view.GalleryImagePaths[0]);
         Assert.Contains(_sandbox.GameFile("re6_gore_deaths.ini"), view.ConfigFiles);
     }
 
@@ -130,7 +147,7 @@ public sealed class RescriptTests : IDisposable
         var emptyDir = Directory.CreateDirectory(Path.Combine(_sandbox.Sources, "invalid")).FullName;
         Assert.Throws<ModManagerException>(() => RescriptPackage.ValidateDirectory(emptyDir));
 
-        File.WriteAllText(Path.Combine(emptyDir, RescriptYaml.FileName), "Name: Bad\nVersion: 1.0\nImage: ../hack.png\n");
+        File.WriteAllText(Path.Combine(emptyDir, RescriptYaml.FileName), "Name: Bad\nVersion: 1.0\nPreviewImage: ../hack.png\n");
         File.WriteAllBytes(Path.Combine(emptyDir, "dinput8.dll"), Sandbox.PluginDll("bad"));
         Assert.Throws<ModManagerException>(() => RescriptPackage.ValidateDirectory(emptyDir));
     }

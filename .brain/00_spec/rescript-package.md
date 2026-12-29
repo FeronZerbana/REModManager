@@ -14,7 +14,8 @@ class library so both the desktop app and a future CLI share the same package ru
 ```yaml
 Name: GoreMod
 Version: 1.2.0
-Image: assets/preview.png
+Description: Restores gore scenes and configurable deaths.
+PreviewImage: assets/preview.png
 Config: re6_gore_deaths.ini
 ConfigTarget: root
 ```
@@ -23,9 +24,15 @@ ConfigTarget: root
 |---|---|
 | `Name` | required; normalized plugin base name, deployed as `<Name>.asi` |
 | `Version` | required; compared numerically for upgrade, downgrade, or reinstall detection |
-| `Image` | optional relative path to a `.png` stored as `preview.png` in the library folder |
+| `Description` | optional text shown in the mod details panel |
+| `PreviewImage` | optional relative path to a `.png` shown on hover over the mod list |
 | `Config` | optional relative path to a `.ini` file |
 | `ConfigTarget` | optional: `plugin` (default, inside `scripts/NNN-id/`) or `root` (game folder) |
+
+All `.png` images inside the package are stored under `library/<game>/<mod>/images/` (never deployed
+to the game) and displayed in the details panel carousel, with `PreviewImage` listed first.
+
+When creating `rescript.yaml`, all fields are emitted; unfilled optional fields are written as empty strings.
 
 The package must contain one `.asi` or `.dll` plugin (excluding bundled copies of Ultimate ASI Loader)
 and must not contain `nativePC` asset folders. A sibling `remod.json` is imported into `declaredHooks`.
@@ -43,3 +50,17 @@ When importing a `.rescript` whose `Name` matches an existing mod in the library
 Any mod with a `.ini` file exposes an **Edit** button next to **Open** in the details panel.
 `ConfigWindow` lists strict boolean (`true`/`false`) keys grouped by `[Section]` as check boxes and
 updates only changed boolean lines on save, preserving comments, order and all other settings.
+
+## CLI tool (`REModManager.Cli`)
+
+The `rescript` CLI wraps `REModManager.Rescript` without depending on Avalonia or deployment state:
+
+```
+rescript init [<dir>] [--name <name>] [--version <ver>] [--description <text>] [--preview-image <png>] [--config <ini>] [--config-target plugin|root] [-f|--force]
+rescript validate [<dir>]
+rescript pack [<dir>] [-o|--output <file>] [-f|--force]
+rescript inspect <file.rescript>
+```
+
+When `-o` is omitted, `pack` writes `<Name>-<Version>.rescript` next to the source directory.
+Exit codes: `0` success, `1` validation or I/O error, `2` usage error.

@@ -16,6 +16,7 @@ updated: 2026-12-28
   as `<name>.asi` in the plugin folder, and refreshes the mod list.
 - `REModManager.Rescript` class library and `.rescript` package support (`rescript.yaml`, upgrade/downgrade
   preservation, preview PNG in details, `ConfigTarget: root | plugin`, and `ConfigWindow` boolean INI editor).
+- `REModManager.Cli` (`rescript` executable) with `init`, `validate`, `pack`, and `inspect` commands.
 - Root `Icon.ico` applied to the executable and all application windows.
 
 Phase 2: named mod sets with a built-in Vanilla, switched in one transaction, and the `remod.json`

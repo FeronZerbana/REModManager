@@ -7,15 +7,48 @@
              x:DataType="vm:MainViewModel">
   <ScrollViewer>
     <StackPanel Margin="12" Spacing="12" IsVisible="{Binding SelectedMod, Converter={x:Static ObjectConverters.IsNotNull}}">
-      <Border Classes="panel" BorderThickness="1" CornerRadius="2" Padding="4"
-              IsVisible="{Binding SelectedMod.HasPreview, FallbackValue=False}">
-        <Image Name="DetailPreview" Source="{Binding SelectedMod.PreviewImage}" MaxHeight="180" Stretch="Uniform" />
-      </Border>
+      <StackPanel Spacing="6" IsVisible="{Binding SelectedMod.HasGallery, FallbackValue=False}">
+        <Border Classes="panel" BorderThickness="1" CornerRadius="2" Padding="4">
+          <Image Name="DetailPreview" Source="{Binding SelectedMod.SelectedGalleryImage}" MaxHeight="220" Stretch="Uniform" />
+        </Border>
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6"
+              IsVisible="{Binding SelectedMod.HasMultipleGalleryImages, FallbackValue=False}">
+          <Button Name="GalleryPrevButton" Content="&lt;" Padding="8,2"
+                  Command="{Binding SelectedMod.PreviousImageCommand}" />
+          <TextBlock Grid.Column="1" Name="GalleryPositionText" Classes="muted"
+                     HorizontalAlignment="Center" VerticalAlignment="Center"
+                     Text="{Binding SelectedMod.GalleryPositionText}" />
+          <Button Grid.Column="2" Name="GalleryNextButton" Content="&gt;" Padding="8,2"
+                  Command="{Binding SelectedMod.NextImageCommand}" />
+        </Grid>
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                      IsVisible="{Binding SelectedMod.HasMultipleGalleryImages, FallbackValue=False}">
+          <ItemsControl ItemsSource="{Binding SelectedMod.GalleryImages}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="4" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:GalleryThumbnailViewModel">
+                <Button Padding="2" Background="Transparent" BorderThickness="1" CornerRadius="2"
+                        BorderBrush="{DynamicResource BorderBrush}"
+                        CommandParameter="{Binding}"
+                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).SelectedMod.SelectGalleryImageCommand}">
+                  <Image Source="{Binding Image}" MaxHeight="40" MaxWidth="64" Stretch="Uniform" />
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </StackPanel>
 
       <StackPanel Spacing="2">
         <TextBlock Name="DetailName" Classes="heading" Text="{Binding SelectedMod.Name}" TextWrapping="Wrap" />
         <TextBlock Classes="muted" Text="{Binding SelectedMod.Version, StringFormat='Version: {0}'}" />
         <TextBlock Classes="muted" Text="{Binding SelectedMod.Location, StringFormat='Location: {0}'}" TextWrapping="Wrap" />
+        <TextBlock Name="DetailDescription" Text="{Binding SelectedMod.Description}" TextWrapping="Wrap"
+                   Margin="0,6,0,0" IsVisible="{Binding SelectedMod.HasDescription, FallbackValue=False}" />
       </StackPanel>
 
       <ItemsControl ItemsSource="{Binding SelectedMod.Conflicts}">

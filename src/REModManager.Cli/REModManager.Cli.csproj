@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>rescript</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\REModManager.Core\REModManager.Core.csproj" />
+    <ProjectReference Include="..\REModManager.Rescript\REModManager.Rescript.csproj" />
+  </ItemGroup>
+</Project>

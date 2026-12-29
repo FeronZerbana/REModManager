@@ -53,19 +53,26 @@ public sealed record ModManifest
 
     public IReadOnlyList<DeclaredHook> DeclaredHooks { get; init; } = [];
 
+    /// <summary>Optional description declared by a .rescript package.</summary>
+    public string? Description { get; init; }
+
     /// <summary>Optional relative path inside files/ to the primary .ini file declared by .rescript.</summary>
     public string? ConfigFile { get; init; }
 
     public ConfigTarget ConfigTarget { get; init; } = ConfigTarget.Plugin;
 
-    /// <summary>Optional preview PNG file name stored inside the mod's library folder.</summary>
+    /// <summary>Optional preview PNG path stored inside the mod's library folder.</summary>
     public string? PreviewImage { get; init; }
+
+    /// <summary>Optional PNG gallery image paths stored inside the mod's library folder.</summary>
+    public IReadOnlyList<string> GalleryImages { get; init; } = [];
 
     public void Validate()
     {
         RelativePath.Require(EntryFile);
         if (ConfigFile is not null) RelativePath.Require(ConfigFile);
         if (PreviewImage is not null) RelativePath.Require(PreviewImage);
+        foreach (var image in GalleryImages) RelativePath.Require(image);
         foreach (var file in CompanionFiles) RelativePath.Require(file);
         DeclaredHook.RequireComplete(DeclaredHooks, $"mod.json of {Id}");
     }

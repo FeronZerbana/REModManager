@@ -23,23 +23,25 @@ public enum RescriptInstallKind
 public sealed record RescriptManifest(
     string Name,
     string Version,
-    string? Image = null,
+    string? PreviewImage = null,
     string? Config = null,
-    ConfigTarget ConfigTarget = ConfigTarget.Plugin)
+    ConfigTarget ConfigTarget = ConfigTarget.Plugin,
+    string? Description = null)
 {
     public RescriptManifest Validate()
     {
         var name = PluginName.Normalize(Name);
         var version = RescriptVersion.Require(Version);
-        var image = string.IsNullOrWhiteSpace(Image) ? null : RelativePath.Require(Image.Trim());
+        var description = string.IsNullOrWhiteSpace(Description) ? null : Description.Trim();
+        var previewImage = string.IsNullOrWhiteSpace(PreviewImage) ? null : RelativePath.Require(PreviewImage.Trim());
         var config = string.IsNullOrWhiteSpace(Config) ? null : RelativePath.Require(Config.Trim());
 
-        if (image is not null && !image.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
-            throw new ModManagerException($"Image \"{image}\" must be a .png file.");
+        if (previewImage is not null && !previewImage.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+            throw new ModManagerException($"PreviewImage \"{previewImage}\" must be a .png file.");
         if (config is not null && !config.EndsWith(".ini", StringComparison.OrdinalIgnoreCase))
             throw new ModManagerException($"Config \"{config}\" must be a .ini file.");
 
-        return new RescriptManifest(name, version, image, config, ConfigTarget);
+        return new RescriptManifest(name, version, previewImage, config, ConfigTarget, description);
     }
 }
 

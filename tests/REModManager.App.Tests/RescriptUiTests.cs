@@ -49,9 +49,10 @@ public sealed class RescriptUiTests : IDisposable
         var folder = Directory.CreateDirectory(Path.Combine(_root, "pkg", version)).FullName;
         File.WriteAllText(
             Path.Combine(folder, RescriptYaml.FileName),
-            RescriptYaml.Serialize(new RescriptManifest("GoreMod", version, "preview.png", "gore.ini")));
+            RescriptYaml.Serialize(new RescriptManifest("GoreMod", version, "preview.png", "gore.ini", ConfigTarget.Plugin, $"Release {version}")));
         File.WriteAllBytes(Path.Combine(folder, "dinput8.dll"), TestPe.Build(payload: $"gore-{version}"));
         File.WriteAllBytes(Path.Combine(folder, "preview.png"), OnePixelPng);
+        File.WriteAllBytes(Path.Combine(folder, "shot2.png"), OnePixelPng);
         File.WriteAllText(Path.Combine(folder, "gore.ini"), "[General]\nenabled = true\nport = 7766\n");
 
         var output = Path.Combine(_root, archiveName);
@@ -72,7 +73,16 @@ public sealed class RescriptUiTests : IDisposable
         var mod = Assert.Single(viewModel.Mods);
         Assert.Equal("GoreMod", mod.Name);
         Assert.Equal("1.0.0", mod.Version);
+        Assert.Equal("Release 1.0.0", mod.Description);
+        Assert.True(mod.HasDescription);
         Assert.True(mod.HasPreview);
+        Assert.True(mod.HasGallery);
+        Assert.True(mod.HasMultipleGalleryImages);
+        Assert.Equal("1 / 2", mod.GalleryPositionText);
+        mod.NextImageCommand.Execute(null);
+        Assert.Equal("2 / 2", mod.GalleryPositionText);
+        mod.PreviousImageCommand.Execute(null);
+        Assert.Equal("1 / 2", mod.GalleryPositionText);
         Assert.True(File.Exists(Path.Combine(game, "scripts", "001-goremod", "GoreMod.asi")));
 
         _dialogs.Confirm = false;

@@ -64,37 +64,35 @@ public sealed partial class ModLibrary
         var hooks = ReadHooks(layout.EntryRelativePath, sources);
         var root = layout.EntryRelativePath[..(layout.EntryRelativePath.LastIndexOf('/') + 1)];
         var entryFile = $"{manifest.Name}.asi";
+        var images = layout.AllFiles
+            .Where(path => path.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+            .ToList();
         var payload = layout.AllFiles
             .Where(path => !path.Equals(RescriptYaml.FileName, StringComparison.OrdinalIgnoreCase))
-            .Where(path => manifest.Image is null || !path.Equals(manifest.Image, StringComparison.OrdinalIgnoreCase))
+            .Where(path => !path.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
             .Where(path => !path.Equals(root + HookManifest.FileName, StringComparison.OrdinalIgnoreCase))
             .ToList();
 
         var modFolder = Path.Combine(paths.Library(profile.Id), id);
         var filesFolder = FilesFolder(profile.Id, id);
+        var imagesFolder = Path.Combine(modFolder, ImagesFolderName);
         var backupFiles = Path.Combine(staging, "_prev_files");
+        var backupImages = Path.Combine(staging, "_prev_images");
         var backupManifest = Path.Combine(staging, "_prev_mod.json");
-        var backupPreview = Path.Combine(staging, "_prev_preview.png");
         var hasPrevious = existing is not null && Directory.Exists(modFolder);
         if (hasPrevious)
         {
             if (Directory.Exists(filesFolder)) Directory.Move(filesFolder, backupFiles);
+            if (Directory.Exists(imagesFolder)) Directory.Move(imagesFolder, backupImages);
             var prevManifestPath = Path.Combine(modFolder, ManifestName);
             if (File.Exists(prevManifestPath)) FileSystem.Move(prevManifestPath, backupManifest);
-            var prevPreviewPath = Path.Combine(modFolder, PreviewFileName);
-            if (File.Exists(prevPreviewPath)) FileSystem.Move(prevPreviewPath, backupPreview);
         }
 
         try
         {
             var storedConfig = CopyPayload(
                 payload, sources, root, layout.EntryRelativePath, entryFile, filesFolder, manifest, existingUserIni);
-            string? storedPreview = null;
-            if (manifest.Image is not null)
-            {
-                storedPreview = PreviewFileName;
-                FileSystem.Copy(sources[manifest.Image], Path.Combine(modFolder, PreviewFileName));
-            }
+            var (storedPreview, gallery) = CopyImages(images, sources, imagesFolder, manifest.PreviewImage);
 
             var companions = CompanionFileScanner.Scan(entrySource)
                 .Concat(existing?.CompanionFiles ?? [])
@@ -105,6 +103,7 @@ public sealed partial class ModLibrary
                 Id = id,
                 Name = manifest.Name,
                 Version = manifest.Version,
+                Description = manifest.Description,
                 Mode = existing?.Mode ?? DeploymentMode.Plugin,
                 EntryFile = entryFile,
                 Architecture = profile.Architecture,
@@ -114,15 +113,43 @@ public sealed partial class ModLibrary
                 ConfigFile = storedConfig,
                 ConfigTarget = manifest.ConfigTarget,
                 PreviewImage = storedPreview,
+                GalleryImages = gallery,
             };
             Save(profile.Id, nextManifest);
             return Read(profile.Id, modFolder);
         }
         catch
         {
-            RestoreBackup(hasPrevious, profile.Id, id, modFolder, filesFolder, backupFiles, backupManifest, backupPreview);
+            RestoreBackup(hasPrevious, profile.Id, id, modFolder, filesFolder, imagesFolder, backupFiles, backupImages, backupManifest);
             throw;
         }
+    }
+
+    private static (string? Preview, IReadOnlyList<string> Gallery) CopyImages(
+        IReadOnlyList<string> images,
+        IReadOnlyDictionary<string, string> sources,
+        string imagesFolder,
+        string? previewRelative)
+    {
+        if (images.Count == 0) return (null, []);
+
+        var ordered = images
+            .OrderByDescending(path => previewRelative is not null && path.Equals(previewRelative, StringComparison.OrdinalIgnoreCase))
+            .ThenBy(path => path, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        string? storedPreview = null;
+        var gallery = new List<string>(ordered.Count);
+        foreach (var image in ordered)
+        {
+            var storedRelative = $"{ImagesFolderName}/{RelativePath.Require(image)}";
+            FileSystem.Copy(sources[image], FileSystem.Resolve(Path.GetDirectoryName(imagesFolder)!, storedRelative));
+            gallery.Add(storedRelative);
+            if (previewRelative is not null && image.Equals(previewRelative, StringComparison.OrdinalIgnoreCase))
+                storedPreview = storedRelative;
+        }
+
+        return (storedPreview, gallery);
     }
 
     private static string? CopyPayload(
@@ -164,9 +191,10 @@ public sealed partial class ModLibrary
         string id,
         string modFolder,
         string filesFolder,
+        string imagesFolder,
         string backupFiles,
-        string backupManifest,
-        string backupPreview)
+        string backupImages,
+        string backupManifest)
     {
         if (!hasPrevious)
         {
@@ -175,8 +203,9 @@ public sealed partial class ModLibrary
         }
 
         FileSystem.DeleteDirectory(filesFolder);
+        FileSystem.DeleteDirectory(imagesFolder);
         if (Directory.Exists(backupFiles)) Directory.Move(backupFiles, filesFolder);
+        if (Directory.Exists(backupImages)) Directory.Move(backupImages, imagesFolder);
         if (File.Exists(backupManifest)) File.Move(backupManifest, Path.Combine(modFolder, ManifestName), overwrite: true);
-        if (File.Exists(backupPreview)) File.Move(backupPreview, Path.Combine(modFolder, PreviewFileName), overwrite: true);
     }
 }
