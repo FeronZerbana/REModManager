@@ -6,6 +6,7 @@
         xmlns:mods="clr-namespace:REModManager.Core.Mods;assembly=REModManager.Core"
         xmlns:infra="clr-namespace:REModManager.Infrastructure;assembly=REModManager.Infrastructure"
         xmlns:views="using:REModManager.App.Views"
+        xmlns:imaging="clr-namespace:Avalonia.Media.Imaging;assembly=Avalonia.Base"
         x:Class="REModManager.App.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Title="REModManager"
@@ -57,8 +58,16 @@
       </Grid>
     </Border>
 
-    <Border DockPanel.Dock="Bottom" Classes="panel" BorderThickness="0,1,0,0" Padding="12,6" MinHeight="30">
-      <TextBlock Name="MessageText" Text="{Binding Message}" TextWrapping="Wrap" Classes.error="{Binding MessageIsError}" />
+    <Border DockPanel.Dock="Bottom" Classes="panel" BorderThickness="0,1,0,0" Padding="12,6" MinHeight="38">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <TextBlock Name="MessageText" Text="{Binding Message}" TextWrapping="Wrap"
+                   VerticalAlignment="Center" Classes.error="{Binding MessageIsError}" />
+        <Button Grid.Column="1" Name="LaunchButton" Content="Launch"
+                Command="{Binding LaunchGameCommand}" IsEnabled="{Binding HasGame}"
+                Background="{DynamicResource SuccessBrush}"
+                Foreground="{DynamicResource WindowBrush}"
+                FontWeight="SemiBold" Padding="18,4" />
+      </Grid>
     </Border>
 
     <Grid ColumnDefinitions="*,340">
@@ -146,17 +155,18 @@
 
         <Panel>
           <ListBox Name="ModList" ItemsSource="{Binding Mods}" SelectedItem="{Binding SelectedMod}">
+            <ListBox.DataTemplates>
+              <DataTemplate DataType="imaging:Bitmap">
+                <Image Source="{Binding}" MaxWidth="280" MaxHeight="200" Stretch="Uniform" />
+              </DataTemplate>
+            </ListBox.DataTemplates>
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:ModItemViewModel">
                 <Grid ColumnDefinitions="44,40,*,100,80" Background="Transparent"
                       ToolTip.ServiceEnabled="{Binding HasPreview}"
                       ToolTip.Placement="Pointer"
-                      ToolTip.ShowDelay="200">
-                  <ToolTip.Tip>
-                    <Border Classes="panel" BorderThickness="1" CornerRadius="2" Padding="4">
-                      <Image Source="{Binding PreviewImage}" MaxWidth="280" MaxHeight="200" Stretch="Uniform" />
-                    </Border>
-                  </ToolTip.Tip>
+                      ToolTip.ShowDelay="200"
+                      ToolTip.Tip="{Binding PreviewImage}">
                   <CheckBox IsChecked="{Binding Enabled}" MinWidth="0"
                             AutomationProperties.Name="{Binding Name}"
                             Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ToggleCommand}"

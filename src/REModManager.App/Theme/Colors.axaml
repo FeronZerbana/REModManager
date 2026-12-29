@@ -10,6 +10,7 @@
   <SolidColorBrush x:Key="HoverBrush" Color="#242424" />
   <SolidColorBrush x:Key="WarningBrush" Color="#BFA267" />
   <SolidColorBrush x:Key="ErrorBrush" Color="#C9736B" />
+  <SolidColorBrush x:Key="SuccessBrush" Color="#6FA374" />
 
   <CornerRadius x:Key="ControlCornerRadius">2</CornerRadius>
   <CornerRadius x:Key="OverlayCornerRadius">2</CornerRadius>

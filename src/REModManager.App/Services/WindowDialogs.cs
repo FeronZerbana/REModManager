@@ -45,7 +45,9 @@ public sealed class WindowDialogs(Window owner) : IDialogs
     {
         try
         {
-            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true })?.Dispose();
+            var startInfo = new ProcessStartInfo(path) { UseShellExecute = true };
+            if (File.Exists(path)) startInfo.WorkingDirectory = Path.GetDirectoryName(path);
+            Process.Start(startInfo)?.Dispose();
         }
         catch (Win32Exception exception)
         {

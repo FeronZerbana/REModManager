@@ -34,6 +34,28 @@ public sealed partial class MainViewModel
     });
 
     [RelayCommand]
+    private void LaunchGame()
+    {
+        if (SelectedGame is not { } game || !HasGame) return;
+        var exePath = Path.Combine(GamePath, game.Executable);
+        if (!File.Exists(exePath))
+        {
+            Report($"{game.Executable} was not found in {GamePath}.", isError: true);
+            return;
+        }
+
+        try
+        {
+            dialogs.OpenExternally(exePath);
+            Report($"Launched {game.Name}.", isError: false);
+        }
+        catch (Core.Common.ModManagerException exception)
+        {
+            Report(exception.Message, isError: true);
+        }
+    }
+
+    [RelayCommand]
     private void OpenGameFolder() => Open(GamePath);
 
     [RelayCommand]
