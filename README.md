@@ -6,6 +6,13 @@ Powered by [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Load
 
 Built on the .NET platform.
 
+## Supported Games
+
+- **Resident Evil 6**
+- **Resident Evil Revelations 2**
+
+Development still going, so support for more games should arrive at some point.
+
 ## Requirements
 [.NET 10](https://dotnet.microsoft.com/) to build from source code.
 
@@ -22,3 +29,42 @@ Requires the .NET 10 SDK.
 - **Linux / Proton / Wine:** Compiles on .NET, but runtime behavior under Proton and Wine has not been tested.
 
 Design notes and specifications are in [`.brain/`](.brain/00_MOC.md).
+
+## `.rescript` packages
+
+A `.rescript` package is a ZIP archive with a `rescript.yaml` manifest at its root. It allows distributing a plugin mod together with its metadata, preview image, gallery screenshots, and `.ini` configurations.
+
+### Expected structure
+
+```text
+MyMod/
+├── rescript.yaml    # required manifest
+├── dinput8.dll      # single .dll file or .asi plugin
+├── preview.png      # optional preview image
+├── screenshot.png   # optional extra PNG images
+├── mod.ini          # optional configuration file
+```
+
+### `rescript.yaml`
+
+```yaml
+Name: MyMod
+Version: 1.0.0
+Description: Something that your mod does
+PreviewImage: preview.png
+Config: mod.ini
+ConfigTarget: plugin    # plugin or root
+```
+
+- **Name**: Required Field. Plugin binary is deployed as `<Name>.asi`
+- **Version**: Required Field. Version string is used to detect upgrades and downgrades.
+- **Description**: Optional field. Displayed in mod details
+- **PreviewImage**: Optional field path. Displayed in mod details
+- **Config**: Optional field path. Enables built-in boolean editor in mod details.
+- **ConfigTarget**: Optional field. Can be `plugin`, which is default, a plugin mod is deployed on scripts folder. This can also be `root`. A root mod is deployed to game's root folder
+
+### rescript CLI
+
+Creates, validates, packs and inspects `.rescript` packages. 
+
+To be documented soon.
