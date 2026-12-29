@@ -96,3 +96,7 @@ rescript list [<dir>] [--game-dir <dir>] [--game <id>] [--json] [--data-dir <dir
 ```
 
 State-changing commands (`prepare-directory`, `add-element`, `remove-element`) check `instance.lock` so they do not conflict with an open desktop window. Packaging commands (`init`, `validate`, `pack`, `inspect`) and `list` are not blocked by the lock.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
