@@ -64,3 +64,18 @@ rescript inspect <file.rescript>
 
 When `-o` is omitted, `pack` writes `<Name>-<Version>.rescript` next to the source directory.
 Exit codes: `0` success, `1` validation or I/O error, `2` usage error.
+
+## Standalone inspector window
+
+Passing a `.rescript` file path on startup launches `RescriptInspectorWindow` independently
+without acquiring the main manager instance lock:
+
+```
+REModManager <path-to-file.rescript>
+```
+
+The inspector displays and edits all `rescript.yaml` fields (`Name`, `Version`, `Description`,
+`PreviewImage`, `Config`, `ConfigTarget`), previews the selected PNG, and opens `.png` / `.ini`
+file pickers starting in the package's directory. Saving rewrites the archive atomically via
+`RescriptPackage.Update`. The Windows Inno Setup installer and Linux `install.sh` associate
+`.rescript` files with `REModManager`.

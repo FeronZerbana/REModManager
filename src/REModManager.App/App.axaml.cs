@@ -12,17 +12,30 @@ public partial class App : Application
 {
     public static DataPaths DataPaths { get; set; } = DataPaths.Default();
 
+    public static string? InitialRescriptPath { get; set; }
+
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var window = new MainWindow();
-            var viewModel = new MainViewModel(AppServices.Create(DataPaths), new WindowDialogs(window));
-            window.DataContext = viewModel;
-            window.Opened += async (_, _) => await viewModel.InitializeAsync();
-            desktop.MainWindow = window;
+            if (InitialRescriptPath is { } rescriptPath)
+            {
+                var inspector = new RescriptInspectorWindow();
+                var inspectorViewModel = new RescriptInspectorViewModel(rescriptPath, new WindowDialogs(inspector));
+                inspector.DataContext = inspectorViewModel;
+                inspector.Opened += (_, _) => inspectorViewModel.Load();
+                desktop.MainWindow = inspector;
+            }
+            else
+            {
+                var window = new MainWindow();
+                var viewModel = new MainViewModel(AppServices.Create(DataPaths), new WindowDialogs(window));
+                window.DataContext = viewModel;
+                window.Opened += async (_, _) => await viewModel.InitializeAsync();
+                desktop.MainWindow = window;
+            }
         }
 
         base.OnFrameworkInitializationCompleted();

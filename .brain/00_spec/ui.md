@@ -52,4 +52,6 @@ promotional wording.
 - A mod may deny readers while the game runs (the Gore Mod does). The viewer says so and shows the
   log once it is released; live following only works for logs opened with read sharing.
 - Operations run one at a time; the window is disabled meanwhile.
+- Passing a `.rescript` file path as a startup argument opens the standalone
+  `RescriptInspectorWindow` instead of the main manager window, without sharing the instance lock.
 - All windows use the project `Icon.ico`.

@@ -113,6 +113,87 @@ public static class RescriptPackage
         return ValidateDirectory(destinationDirectory, isLoaderBinary);
     }
 
+    public static IReadOnlyList<string> ListEntries(string rescriptFile)
+    {
+        RequireArchive(rescriptFile);
+        try
+        {
+            using var archive = ZipFile.OpenRead(rescriptFile);
+            return archive.Entries
+                .Select(entry => RelativePath.Normalize(entry.FullName))
+                .Where(path => !path.EndsWith('/'))
+                .Order(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+        catch (InvalidDataException exception)
+        {
+            throw new ModManagerException($"{Path.GetFileName(rescriptFile)} is not a valid .rescript archive.", exception);
+        }
+    }
+
+    public static byte[]? ReadFileBytes(string rescriptFile, string relativePath)
+    {
+        RequireArchive(rescriptFile);
+        var normalized = RelativePath.Require(relativePath);
+        try
+        {
+            using var archive = ZipFile.OpenRead(rescriptFile);
+            var entry = archive.Entries.FirstOrDefault(item =>
+                RelativePath.Normalize(item.FullName).Equals(normalized, StringComparison.OrdinalIgnoreCase));
+            if (entry is null) return null;
+            using var stream = entry.Open();
+            using var memory = new MemoryStream();
+            stream.CopyTo(memory);
+            return memory.ToArray();
+        }
+        catch (InvalidDataException exception)
+        {
+            throw new ModManagerException($"{Path.GetFileName(rescriptFile)} is not a valid .rescript archive.", exception);
+        }
+    }
+
+    /// <summary>Atomically updates rescript.yaml and optional replacement files inside an existing .rescript archive.</summary>
+    public static RescriptLayout Update(
+        string rescriptFile,
+        RescriptManifest updatedManifest,
+        IReadOnlyDictionary<string, string>? replacementFiles = null)
+    {
+        RequireArchive(rescriptFile);
+        var validated = updatedManifest.Validate();
+        var fullPath = Path.GetFullPath(rescriptFile);
+        var tempDir = Path.Combine(Path.GetTempPath(), "remm-rescript-" + Guid.NewGuid().ToString("N"));
+        var tempArchive = $"{fullPath}.{Guid.NewGuid():N}.tmp";
+
+        try
+        {
+            Directory.CreateDirectory(tempDir);
+            Extract(fullPath, tempDir);
+
+            if (replacementFiles is not null)
+            {
+                foreach (var (relativePath, sourcePath) in replacementFiles)
+                {
+                    if (!File.Exists(sourcePath))
+                        throw new ModManagerException($"File \"{sourcePath}\" does not exist.");
+                    var destination = Resolve(tempDir, relativePath);
+                    Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+                    File.Copy(sourcePath, destination, overwrite: true);
+                }
+            }
+
+            File.WriteAllText(Path.Combine(tempDir, RescriptYaml.FileName), RescriptYaml.Serialize(validated));
+            var layout = ValidateDirectory(tempDir);
+            Pack(tempDir, tempArchive, overwrite: true);
+            File.Move(tempArchive, fullPath, overwrite: true);
+            return layout;
+        }
+        finally
+        {
+            if (File.Exists(tempArchive)) File.Delete(tempArchive);
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
     private static string SelectPlugin(
         IReadOnlyList<string> files, IReadOnlyDictionary<string, string> fileMap, Func<string, bool>? isLoaderBinary)
     {

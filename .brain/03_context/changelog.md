@@ -20,6 +20,9 @@ updated: 2026-12-28
 - `MinVer` (`8.0.0`) automatic Git-based versioning across all projects.
 - GitHub Actions release workflow (`.github/workflows/release.yml`), Windows Inno Setup installer
   (`installer/REModManager.iss`), and Linux `install.sh` (`installer/linux/install.sh`).
+- Standalone `RescriptInspectorWindow` opened by passing a `.rescript` path on startup, with live
+  manifest editing, `.png`/`.ini` file pickers opening in the package directory, atomic archive
+  updates (`RescriptPackage.Update`), and `.rescript` file associations in the installers.
 - Root `Icon.ico` applied to the executable and all application windows.
 
 Phase 2: named mod sets with a built-in Vanilla, switched in one transaction, and the `remod.json`

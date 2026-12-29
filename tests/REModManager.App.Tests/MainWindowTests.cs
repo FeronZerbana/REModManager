@@ -37,7 +37,13 @@ internal sealed class FakeDialogs : IDialogs
 
     public string? File { get; set; }
 
-    public Task<string?> PickFileAsync(string title, string startFolder, params string[] patterns) => Task.FromResult(File);
+    public string? LastStartFolder { get; private set; }
+
+    public Task<string?> PickFileAsync(string title, string startFolder, params string[] patterns)
+    {
+        LastStartFolder = startFolder;
+        return Task.FromResult(File);
+    }
 
     public Task<string?> PickFolderAsync(string title) => Task.FromResult<string?>(null);
 

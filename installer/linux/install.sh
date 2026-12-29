@@ -27,9 +27,10 @@ cat > "$DESKTOP_FILE" <<EOF
 Type=Application
 Name=REModManager
 Comment=Desktop Mod Manager for MTFramework Resident Evil Games
-Exec=$INSTALL_DIR/REModManager
+Exec=$INSTALL_DIR/REModManager %f
 Terminal=false
 Categories=Game;Utility;
+MimeType=application/x-rescript;
 EOF
 
 echo "Installed REModManager to $INSTALL_DIR"

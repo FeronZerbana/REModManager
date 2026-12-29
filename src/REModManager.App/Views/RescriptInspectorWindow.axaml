@@ -1,0 +1,78 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:REModManager.App.ViewModels"
+        xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+        x:Class="REModManager.App.Views.RescriptInspectorWindow"
+        x:DataType="vm:RescriptInspectorViewModel"
+        Title="REModManager - Rescript Inspector"
+        Icon="avares://REModManager/Assets/Icon.ico"
+        Width="640" Height="620" MinWidth="520" MinHeight="460"
+        WindowStartupLocation="CenterScreen">
+  <DockPanel IsEnabled="{Binding !IsBusy}">
+    <Border DockPanel.Dock="Top" Classes="panel" BorderThickness="0,0,0,1" Padding="12,8">
+      <TextBlock Classes="muted" Text="{Binding PackagePath}" ToolTip.Tip="{Binding PackagePath}"
+                 TextTrimming="CharacterEllipsis" />
+    </Border>
+
+    <Border DockPanel.Dock="Bottom" Classes="panel" BorderThickness="0,1,0,0" Padding="12,8">
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+        <TextBlock Name="StatusText" Text="{Binding Message}" TextWrapping="Wrap" VerticalAlignment="Center"
+                   Classes.error="{Binding MessageIsError}" />
+        <Button Grid.Column="1" Name="ReloadButton" Content="Reload" Command="{Binding LoadCommand}" />
+        <Button Grid.Column="2" Name="SaveButton" Content="Save" Command="{Binding SaveCommand}" />
+      </Grid>
+    </Border>
+
+    <ScrollViewer>
+      <StackPanel Margin="12" Spacing="10">
+        <Border Classes="panel" BorderThickness="1" CornerRadius="2" Padding="4"
+                IsVisible="{Binding HasPreview}">
+          <Image Name="PreviewImageControl" Source="{Binding PreviewBitmap}" MaxHeight="180" Stretch="Uniform" />
+        </Border>
+
+        <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="10">
+          <TextBlock Grid.Row="0" Classes="muted" Text="Name" VerticalAlignment="Center" />
+          <TextBox Grid.Row="0" Grid.Column="1" Name="NameBox" Text="{Binding Name}" />
+
+          <TextBlock Grid.Row="1" Classes="muted" Text="Version" VerticalAlignment="Center" />
+          <TextBox Grid.Row="1" Grid.Column="1" Name="VersionBox" Text="{Binding Version}" />
+
+          <TextBlock Grid.Row="2" Classes="muted" Text="Description" VerticalAlignment="Top" Margin="0,6,0,0" />
+          <TextBox Grid.Row="2" Grid.Column="1" Name="DescriptionBox" Text="{Binding Description}"
+                   AcceptsReturn="True" TextWrapping="Wrap" Height="72" />
+
+          <TextBlock Grid.Row="3" Classes="muted" Text="PreviewImage" VerticalAlignment="Center" />
+          <Grid Grid.Row="3" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+            <TextBox Name="PreviewImageBox" Text="{Binding PreviewImage}" />
+            <Button Grid.Column="1" Name="BrowsePreviewButton" Content="Browse..."
+                    Command="{Binding BrowsePreviewImageCommand}" />
+          </Grid>
+
+          <TextBlock Grid.Row="4" Classes="muted" Text="Config" VerticalAlignment="Center" />
+          <Grid Grid.Row="4" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+            <TextBox Name="ConfigBox" Text="{Binding Config}" />
+            <Button Grid.Column="1" Name="BrowseConfigButton" Content="Browse..."
+                    Command="{Binding BrowseConfigCommand}" />
+          </Grid>
+
+          <TextBlock Grid.Row="5" Classes="muted" Text="ConfigTarget" VerticalAlignment="Center" />
+          <ComboBox Grid.Row="5" Grid.Column="1" Name="ConfigTargetBox" Width="160"
+                    ItemsSource="{Binding ConfigTargets}" SelectedItem="{Binding ConfigTarget}" />
+        </Grid>
+
+        <StackPanel Spacing="4" Margin="0,6,0,0">
+          <TextBlock Classes="heading" Text="Package files" />
+          <Border Classes="panel" BorderThickness="1" CornerRadius="2" Padding="8">
+            <ItemsControl Name="EntriesList" ItemsSource="{Binding ArchiveEntries}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="sys:String">
+                  <TextBlock Classes="muted" Text="{Binding}" TextTrimming="CharacterEllipsis" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Border>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

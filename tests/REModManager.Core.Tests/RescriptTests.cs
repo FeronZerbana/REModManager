@@ -151,4 +151,43 @@ public sealed class RescriptTests : IDisposable
         File.WriteAllBytes(Path.Combine(emptyDir, "dinput8.dll"), Sandbox.PluginDll("bad"));
         Assert.Throws<ModManagerException>(() => RescriptPackage.ValidateDirectory(emptyDir));
     }
+
+    [Fact]
+    public void UpdateRewritesManifestReplacesFilesAndPreservesOriginalOnError()
+    {
+        var pkg = CreateRescript(
+            "EditMe.rescript",
+            "EditMe",
+            "1.0.0",
+            imageRelative: "preview.png",
+            configRelative: "mod.ini",
+            configContent: "[General]\nenabled = true\n",
+            description: "Old desc");
+
+        var newPng = Path.Combine(_sandbox.Sources, "alt.png");
+        File.WriteAllBytes(newPng, [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A]);
+        var newIni = Path.Combine(_sandbox.Sources, "alt.ini");
+        File.WriteAllText(newIni, "[General]\nenabled = false\n");
+
+        var updated = new RescriptManifest("EditMeRenamed", "2.0.0", "alt.png", "alt.ini", ConfigTarget.Root, "New desc");
+        RescriptPackage.Update(pkg, updated, new Dictionary<string, string>
+        {
+            ["alt.png"] = newPng,
+            ["alt.ini"] = newIni,
+        });
+
+        var manifest = RescriptPackage.ReadManifest(pkg);
+        Assert.Equal("EditMeRenamed", manifest.Name);
+        Assert.Equal("2.0.0", manifest.Version);
+        Assert.Equal("New desc", manifest.Description);
+        Assert.Equal("alt.png", manifest.PreviewImage);
+        Assert.Equal("alt.ini", manifest.Config);
+        Assert.Equal(ConfigTarget.Root, manifest.ConfigTarget);
+        Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A }, RescriptPackage.ReadFileBytes(pkg, "alt.png"));
+        Assert.Contains("dinput8.dll", RescriptPackage.ListEntries(pkg));
+
+        var bad = new RescriptManifest("EditMeRenamed", "3.0.0", "missing.png");
+        Assert.Throws<ModManagerException>(() => RescriptPackage.Update(pkg, bad));
+        Assert.Equal("2.0.0", RescriptPackage.ReadManifest(pkg).Version);
+    }
 }

@@ -28,6 +28,7 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 ChangesEnvironment=yes
+ChangesAssociations=yes
 DisableProgramGroupPage=yes
 
 [Languages]
@@ -36,6 +37,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: unchecked
 Name: "addtopath"; Description: "Add rescript CLI to your user PATH"; GroupDescription: "Command-line tool:"
+Name: "associate"; Description: "Associate .rescript files with REModManager"; GroupDescription: "File associations:"
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -46,6 +48,10 @@ Name: "{autodesktop}\REModManager"; Filename: "{app}\REModManager.exe"; Tasks: d
 
 [Registry]
 Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Tasks: addtopath; Check: NeedsAddPath(ExpandConstant('{app}'))
+Root: HKCU; Subkey: "Software\Classes\.rescript"; ValueType: string; ValueName: ""; ValueData: "REModManager.Rescript"; Flags: uninsdeletevalue; Tasks: associate
+Root: HKCU; Subkey: "Software\Classes\REModManager.Rescript"; ValueType: string; ValueName: ""; ValueData: "REModManager Rescript Package"; Flags: uninsdeletekey; Tasks: associate
+Root: HKCU; Subkey: "Software\Classes\REModManager.Rescript\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\REModManager.exe,0"; Tasks: associate
+Root: HKCU; Subkey: "Software\Classes\REModManager.Rescript\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\REModManager.exe"" ""%1"""; Tasks: associate
 
 [Run]
 Filename: "{app}\REModManager.exe"; Description: "Launch REModManager"; Flags: nowait postinstall skipifsilent
