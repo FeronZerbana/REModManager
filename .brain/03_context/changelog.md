@@ -17,6 +17,9 @@ updated: 2026-12-28
 - `REModManager.Rescript` class library and `.rescript` package support (`rescript.yaml`, upgrade/downgrade
   preservation, preview PNG in details, `ConfigTarget: root | plugin`, and `ConfigWindow` boolean INI editor).
 - `REModManager.Cli` (`rescript` executable) with `init`, `validate`, `pack`, and `inspect` commands.
+- `MinVer` (`8.0.0`) automatic Git-based versioning across all projects.
+- GitHub Actions release workflow (`.github/workflows/release.yml`), Windows Inno Setup installer
+  (`installer/REModManager.iss`), and Linux `install.sh` (`installer/linux/install.sh`).
 - Root `Icon.ico` applied to the executable and all application windows.
 
 Phase 2: named mod sets with a built-in Vanilla, switched in one transaction, and the `remod.json`
