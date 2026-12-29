@@ -16,8 +16,6 @@ Development still going, so support for more games should arrive at some point.
 ## Requirements
 [.NET 10](https://dotnet.microsoft.com/) to build from source code.
 
-Requires the .NET 10 SDK.
-
 ## Where things go
 
 - **Manager data:** `%LOCALAPPDATA%\REModManager`
