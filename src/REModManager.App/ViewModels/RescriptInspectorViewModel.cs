@@ -9,14 +9,14 @@ using REModManager.Rescript;
 
 namespace REModManager.App.ViewModels;
 
-public sealed partial class RescriptInspectorViewModel(string packagePath, IDialogs dialogs) : ObservableObject
+public sealed partial class RescriptInspectorViewModel(string packagePath, IDialogs dialogs) : ObservableObject, IDisposable
 {
-    private readonly Dictionary<string, string> _pendingReplacements = new(StringComparer.OrdinalIgnoreCase);
+    private readonly RescriptWorkspace _workspace = new(packagePath);
     private bool _isLoading;
 
-    public string PackagePath { get; } = Path.GetFullPath(packagePath);
+    public string PackagePath => _workspace.PackagePath;
 
-    public string PackageDirectory { get; } = Path.GetDirectoryName(Path.GetFullPath(packagePath)) ?? string.Empty;
+    public string? WorkingDirectory => _workspace.WorkingDirectory;
 
     public IReadOnlyList<ConfigTarget> ConfigTargets { get; } = [ConfigTarget.Plugin, ConfigTarget.Root];
 
@@ -80,26 +80,15 @@ public sealed partial class RescriptInspectorViewModel(string packagePath, IDial
         _isLoading = true;
         try
         {
-            _pendingReplacements.Clear();
-            var manifest = RescriptPackage.ReadManifest(PackagePath);
-            var entries = RescriptPackage.ListEntries(PackagePath);
-
-            Name = manifest.Name;
-            Version = manifest.Version;
-            Description = manifest.Description ?? string.Empty;
-            PreviewImage = manifest.PreviewImage ?? string.Empty;
-            Config = manifest.Config ?? string.Empty;
-            ConfigTarget = manifest.ConfigTarget;
-
-            ArchiveEntries.Clear();
-            foreach (var entry in entries) ArchiveEntries.Add(entry);
-
+            ApplyManifest(_workspace.Extract());
+            ReplaceEntries(_workspace.ListFiles());
             RefreshPreviewBitmap();
             HasUnsavedChanges = false;
             Report($"Loaded {Path.GetFileName(PackagePath)}.", isError: false);
         }
         catch (Exception exception) when (exception is ModManagerException or IOException or UnauthorizedAccessException)
         {
+            _workspace.Cleanup();
             PreviewBitmap = null;
             ArchiveEntries.Clear();
             Report(exception.Message, isError: true);
@@ -111,30 +100,50 @@ public sealed partial class RescriptInspectorViewModel(string packagePath, IDial
     }
 
     [RelayCommand]
-    private async Task BrowsePreviewImageAsync()
+    private void OpenWorkingFolder()
     {
-        var picked = await dialogs.PickFileAsync("Select preview image", PackageDirectory, "*.png");
-        if (picked is null) return;
-
-        var relative = ComputePackageRelativePath(picked, PackageDirectory);
-        _pendingReplacements[relative] = picked;
-        PreviewImage = relative;
-        PreviewBitmap = LoadBitmapFromFile(picked);
-        HasUnsavedChanges = true;
-        Report($"Selected preview image: {relative} (unsaved).", isError: false);
+        if (!TryEnsureDirectory(out var workingDir)) return;
+        try
+        {
+            dialogs.OpenExternally(workingDir);
+        }
+        catch (ModManagerException exception)
+        {
+            Report(exception.Message, isError: true);
+        }
     }
 
     [RelayCommand]
-    private async Task BrowseConfigAsync()
+    private Task BrowsePreviewImageAsync() => BrowseAssetAsync(
+        "Select preview image",
+        "*.png",
+        relative =>
+        {
+            PreviewImage = relative;
+            RefreshPreviewBitmap();
+            Report($"Selected preview image: {relative} (unsaved).", isError: false);
+        });
+
+    [RelayCommand]
+    private Task BrowseConfigAsync() => BrowseAssetAsync(
+        "Select configuration file",
+        "*.ini",
+        relative =>
+        {
+            Config = relative;
+            Report($"Selected configuration file: {relative} (unsaved).", isError: false);
+        });
+
+    private async Task BrowseAssetAsync(string title, string pattern, Action<string> apply)
     {
-        var picked = await dialogs.PickFileAsync("Select configuration file", PackageDirectory, "*.ini");
+        if (!TryEnsureDirectory(out var workingDir)) return;
+        var picked = await dialogs.PickFileAsync(title, workingDir, pattern);
         if (picked is null) return;
 
-        var relative = ComputePackageRelativePath(picked, PackageDirectory);
-        _pendingReplacements[relative] = picked;
-        Config = relative;
+        var relative = _workspace.ImportFile(picked);
+        ReplaceEntries(_workspace.ListFiles());
+        apply(relative);
         HasUnsavedChanges = true;
-        Report($"Selected configuration file: {relative} (unsaved).", isError: false);
     }
 
     [RelayCommand]
@@ -151,23 +160,14 @@ public sealed partial class RescriptInspectorViewModel(string packagePath, IDial
                 string.IsNullOrWhiteSpace(Config) ? null : Config,
                 ConfigTarget,
                 string.IsNullOrWhiteSpace(Description) ? null : Description);
-            var replacements = new Dictionary<string, string>(_pendingReplacements, StringComparer.OrdinalIgnoreCase);
 
-            var layout = await Task.Run(() => RescriptPackage.Update(PackagePath, manifest, replacements));
-            _pendingReplacements.Clear();
+            var layout = await Task.Run(() => _workspace.Save(manifest));
 
             _isLoading = true;
             try
             {
-                Name = layout.Manifest.Name;
-                Version = layout.Manifest.Version;
-                Description = layout.Manifest.Description ?? string.Empty;
-                PreviewImage = layout.Manifest.PreviewImage ?? string.Empty;
-                Config = layout.Manifest.Config ?? string.Empty;
-                ConfigTarget = layout.Manifest.ConfigTarget;
-
-                ArchiveEntries.Clear();
-                foreach (var entry in layout.AllFiles) ArchiveEntries.Add(entry);
+                ApplyManifest(layout.Manifest);
+                ReplaceEntries(layout.AllFiles);
             }
             finally
             {
@@ -188,6 +188,39 @@ public sealed partial class RescriptInspectorViewModel(string packagePath, IDial
         }
     }
 
+    public void Dispose() => _workspace.Dispose();
+
+    private void ApplyManifest(RescriptManifest manifest)
+    {
+        Name = manifest.Name;
+        Version = manifest.Version;
+        Description = manifest.Description ?? string.Empty;
+        PreviewImage = manifest.PreviewImage ?? string.Empty;
+        Config = manifest.Config ?? string.Empty;
+        ConfigTarget = manifest.ConfigTarget;
+    }
+
+    private void ReplaceEntries(IReadOnlyList<string> entries)
+    {
+        ArchiveEntries.Clear();
+        foreach (var entry in entries) ArchiveEntries.Add(entry);
+    }
+
+    private bool TryEnsureDirectory(out string workingDir)
+    {
+        try
+        {
+            workingDir = _workspace.EnsureDirectory();
+            return true;
+        }
+        catch (Exception exception) when (exception is ModManagerException or IOException or UnauthorizedAccessException)
+        {
+            workingDir = string.Empty;
+            Report(exception.Message, isError: true);
+            return false;
+        }
+    }
+
     private void RefreshPreviewBitmap()
     {
         var key = PreviewImage.Trim();
@@ -197,53 +230,22 @@ public sealed partial class RescriptInspectorViewModel(string packagePath, IDial
             return;
         }
 
-        if (_pendingReplacements.TryGetValue(key, out var localPath))
-        {
-            PreviewBitmap = LoadBitmapFromFile(localPath);
-            return;
-        }
-
         try
         {
-            var bytes = RescriptPackage.ReadFileBytes(PackagePath, key);
-            PreviewBitmap = bytes is null ? null : LoadBitmapFromBytes(bytes);
+            var bytes = _workspace.ReadBytes(key);
+            if (bytes is null)
+            {
+                PreviewBitmap = null;
+                return;
+            }
+
+            using var stream = new MemoryStream(bytes);
+            PreviewBitmap = new Bitmap(stream);
         }
         catch
         {
             PreviewBitmap = null;
         }
-    }
-
-    private static Bitmap? LoadBitmapFromFile(string path)
-    {
-        if (!File.Exists(path)) return null;
-        try
-        {
-            return LoadBitmapFromBytes(File.ReadAllBytes(path));
-        }
-        catch
-        {
-            return null;
-        }
-    }
-
-    private static Bitmap LoadBitmapFromBytes(byte[] bytes)
-    {
-        using var stream = new MemoryStream(bytes);
-        return new Bitmap(stream);
-    }
-
-    private static string ComputePackageRelativePath(string filePath, string packageDirectory)
-    {
-        if (!string.IsNullOrEmpty(packageDirectory))
-        {
-            var relative = Path.GetRelativePath(packageDirectory, filePath);
-            var normalized = RelativePath.Normalize(relative);
-            if (!normalized.StartsWith("../", StringComparison.Ordinal) && RelativePath.IsSafe(normalized))
-                return normalized;
-        }
-
-        return RelativePath.Require(Path.GetFileName(filePath));
     }
 
     private void MarkDirty()

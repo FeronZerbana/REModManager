@@ -26,6 +26,7 @@ public partial class App : Application
                 var inspectorViewModel = new RescriptInspectorViewModel(rescriptPath, new WindowDialogs(inspector));
                 inspector.DataContext = inspectorViewModel;
                 inspector.Opened += (_, _) => inspectorViewModel.Load();
+                inspector.Closed += (_, _) => inspectorViewModel.Dispose();
                 desktop.MainWindow = inspector;
             }
             else

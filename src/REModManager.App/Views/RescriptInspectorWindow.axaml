@@ -15,11 +15,12 @@
     </Border>
 
     <Border DockPanel.Dock="Bottom" Classes="panel" BorderThickness="0,1,0,0" Padding="12,8">
-      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
         <TextBlock Name="StatusText" Text="{Binding Message}" TextWrapping="Wrap" VerticalAlignment="Center"
                    Classes.error="{Binding MessageIsError}" />
-        <Button Grid.Column="1" Name="ReloadButton" Content="Reload" Command="{Binding LoadCommand}" />
-        <Button Grid.Column="2" Name="SaveButton" Content="Save" Command="{Binding SaveCommand}" />
+        <Button Grid.Column="1" Name="OpenFolderButton" Content="Open folder" Command="{Binding OpenWorkingFolderCommand}" />
+        <Button Grid.Column="2" Name="ReloadButton" Content="Reload" Command="{Binding LoadCommand}" />
+        <Button Grid.Column="3" Name="SaveButton" Content="Save" Command="{Binding SaveCommand}" />
       </Grid>
     </Border>
 

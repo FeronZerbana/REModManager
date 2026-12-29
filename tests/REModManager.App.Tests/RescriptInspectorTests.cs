@@ -30,6 +30,7 @@ public sealed class RescriptInspectorTests : IDisposable
             RescriptYaml.Serialize(new RescriptManifest("DemoMod", "1.0.0", "preview.png", "demo.ini", ConfigTarget.Plugin, "Initial")));
         File.WriteAllBytes(Path.Combine(folder, "dinput8.dll"), TestPe.Build(payload: "demo"));
         File.WriteAllBytes(Path.Combine(folder, "preview.png"), OnePixelPng);
+        File.WriteAllBytes(Path.Combine(folder, "inside.png"), OnePixelPng);
         File.WriteAllText(Path.Combine(folder, "demo.ini"), "[General]\nenabled = true\n");
 
         var output = Path.Combine(_root, "DemoMod.rescript");
@@ -54,34 +55,36 @@ public sealed class RescriptInspectorTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task InspectorLoadsEditsBrowsesInPackageDirAndSaves()
+    public async Task InspectorExtractsToTempDirAllowsPickingInternalAndExternalFilesAndCleansUpOnSave()
     {
         var package = BuildPackage();
-        var newPng = Path.Combine(_root, "custom_preview.png");
-        File.WriteAllBytes(newPng, OnePixelPng);
-        var newIni = Path.Combine(_root, "custom.ini");
-        File.WriteAllText(newIni, "[General]\nenabled = false\n");
+        var externalIni = Path.Combine(_root, "custom.ini");
+        File.WriteAllText(externalIni, "[General]\nenabled = false\n");
 
-        var viewModel = new RescriptInspectorViewModel(package, _dialogs);
+        using var viewModel = new RescriptInspectorViewModel(package, _dialogs);
         var window = new RescriptInspectorWindow { DataContext = viewModel };
         window.Show();
         viewModel.Load();
         Dispatcher.UIThread.RunJobs();
 
-        Assert.Equal("DemoMod", viewModel.Name);
-        Assert.Equal("1.0.0", viewModel.Version);
-        Assert.Equal("Initial", viewModel.Description);
-        Assert.True(viewModel.HasPreview);
-        Assert.False(viewModel.HasUnsavedChanges);
+        var workingDir = viewModel.WorkingDirectory!;
+        Assert.NotNull(workingDir);
+        Assert.True(Directory.Exists(workingDir));
+        Assert.True(File.Exists(Path.Combine(workingDir, "inside.png")));
 
-        _dialogs.File = newPng;
+        // User can also drop a brand-new file straight into the extracted temp directory.
+        File.WriteAllBytes(Path.Combine(workingDir, "extra.png"), OnePixelPng);
+
+        // Pick an image that already exists inside the extracted package folder.
+        _dialogs.File = Path.Combine(workingDir, "inside.png");
         await viewModel.BrowsePreviewImageCommand.ExecuteAsync(null);
-        Assert.Equal(_root, _dialogs.LastStartFolder);
-        Assert.Equal("custom_preview.png", viewModel.PreviewImage);
+        Assert.Equal(workingDir, _dialogs.LastStartFolder);
+        Assert.Equal("inside.png", viewModel.PreviewImage);
 
-        _dialogs.File = newIni;
+        // Pick an external INI: copied into the working directory and packed on save.
+        _dialogs.File = externalIni;
         await viewModel.BrowseConfigCommand.ExecuteAsync(null);
-        Assert.Equal(_root, _dialogs.LastStartFolder);
+        Assert.Equal(workingDir, _dialogs.LastStartFolder);
         Assert.Equal("custom.ini", viewModel.Config);
 
         viewModel.Name = "DemoModPro";
@@ -95,14 +98,17 @@ public sealed class RescriptInspectorTests : IDisposable
 
         Assert.False(viewModel.MessageIsError);
         Assert.False(viewModel.HasUnsavedChanges);
+        Assert.Null(viewModel.WorkingDirectory);
+        Assert.False(Directory.Exists(workingDir));
 
         var saved = RescriptPackage.ReadManifest(package);
         Assert.Equal("DemoModPro", saved.Name);
         Assert.Equal("2.1.0", saved.Version);
         Assert.Equal("Updated description", saved.Description);
-        Assert.Equal("custom_preview.png", saved.PreviewImage);
+        Assert.Equal("inside.png", saved.PreviewImage);
         Assert.Equal("custom.ini", saved.Config);
         Assert.Equal(ConfigTarget.Root, saved.ConfigTarget);
+        Assert.Contains("extra.png", RescriptPackage.ListEntries(package));
 
         window.Close();
     }

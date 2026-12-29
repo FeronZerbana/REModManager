@@ -74,8 +74,10 @@ without acquiring the main manager instance lock:
 REModManager <path-to-file.rescript>
 ```
 
-The inspector displays and edits all `rescript.yaml` fields (`Name`, `Version`, `Description`,
-`PreviewImage`, `Config`, `ConfigTarget`), previews the selected PNG, and opens `.png` / `.ini`
-file pickers starting in the package's directory. Saving rewrites the archive atomically via
-`RescriptPackage.Update`. The Windows Inno Setup installer and Linux `install.sh` associate
-`.rescript` files with `REModManager`.
+The inspector extracts the `.rescript` archive into a temporary working directory so the user can
+pick existing `.png` / `.ini` files from inside the package, add external files (or open the
+working folder directly), and edit all `rescript.yaml` fields (`Name`, `Version`, `Description`,
+`PreviewImage`, `Config`, `ConfigTarget`). Saving validates and repacks directly via
+`RescriptPackage.Pack`, replaces the original `.rescript` atomically, and deletes the temporary
+working directory (also cleaned up when the window closes). The Windows Inno Setup installer and
+Linux `install.sh` associate `.rescript` files with `REModManager`.
