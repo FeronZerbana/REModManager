@@ -53,16 +53,22 @@ updates only changed boolean lines on save, preserving comments, order and all o
 
 ## CLI tool (`REModManager.Cli`)
 
-The `rescript` CLI wraps `REModManager.Rescript` without depending on Avalonia or deployment state:
+The `rescript` CLI wraps `REModManager.Rescript` and `REModManager.Infrastructure` (without Avalonia)
+so both users and AI agents can package mods and manage game installations headlessly:
 
 ```
 rescript init [<dir>] [--name <name>] [--version <ver>] [--description <text>] [--preview-image <png>] [--config <ini>] [--config-target plugin|root] [-f|--force]
 rescript validate [<dir>]
 rescript pack [<dir>] [-o|--output <file>] [-f|--force]
 rescript inspect <file.rescript>
+rescript prepare-directory [<dir>] [--binEntryName <dll>] [--game <id>] [--exe <exe>] [--foreign adopt|replace] [--data-dir <dir>]
+rescript add-element <path> [--game-dir <dir>] [--game <id>] [--name <name>] [--disabled] [-f|--force] [--data-dir <dir>]
+rescript remove-element <path-or-name> [--game-dir <dir>] [--game <id>] [--data-dir <dir>]
 ```
 
 When `-o` is omitted, `pack` writes `<Name>-<Version>.rescript` next to the source directory.
+`remove-element` accepts a path inside `scripts/` (or `plugins/`), a hooked DLL path, or a plugin
+name (name-based removal only applies to plugins inside `scripts/`/`plugins/`, never chained proxies).
 Exit codes: `0` success, `1` validation or I/O error, `2` usage error.
 
 ## Standalone inspector window

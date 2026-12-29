@@ -7,7 +7,7 @@ updated: 2026-12-28
 
 ```
 REModManager.App  ->  REModManager.Infrastructure  ->  REModManager.Rescript  ->  REModManager.Core
-REModManager.Cli   ->  REModManager.Rescript      ->  REModManager.Core
+REModManager.Cli   ->  REModManager.Infrastructure  ->  REModManager.Rescript  ->  REModManager.Core
 ```
 
 | Project | Contains | Must not contain |

@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\REModManager.Core\REModManager.Core.csproj" />
+    <ProjectReference Include="..\REModManager.Infrastructure\REModManager.Infrastructure.csproj" />
     <ProjectReference Include="..\REModManager.Rescript\REModManager.Rescript.csproj" />
   </ItemGroup>
 </Project>
