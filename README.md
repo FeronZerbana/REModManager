@@ -68,3 +68,21 @@ ConfigTarget: plugin    # plugin or root
 Creates, validates, packs and inspects `.rescript` packages. 
 
 To be documented soon.
+
+### Commands
+
+If you installed a release of REModManager, and checked include rescript to PATH, so you can access it by calling `rescript` on terminal.
+
+```powershell
+# Create a rescript.yaml manifest (defaults to the current directory)
+rescript init [<dir>] [--name <name>] [--version <ver>] [--description <text>] [--preview-image <png>] [--config <ini>] [--config-target plugin|root] [-f|--force]
+
+# Validate folder structure.
+rescript validate [<dir>]
+
+# Pack a folder into <Name>-<Version>.rescript (next to the source folder by default)
+rescript pack [<dir>] [-o|--output <file>] [-f|--force]
+
+# Inspect metadata inside an existing .rescript package
+rescript inspect <file.rescript>
+```
