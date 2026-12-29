@@ -67,8 +67,6 @@ ConfigTarget: plugin    # plugin or root
 
 Creates, validates, packs and inspects `.rescript` packages. 
 
-To be documented soon.
-
 ### Commands
 
 If you installed a release of REModManager, and checked include rescript to PATH, so you can access it by calling `rescript` on terminal.
