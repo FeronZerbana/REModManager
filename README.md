@@ -99,4 +99,4 @@ State-changing commands (`prepare-directory`, `add-element`, `remove-element`) c
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
+This project is licensed under the [MIT License](LICENSE). See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for bundled dependencies and attributions.
