@@ -71,9 +71,11 @@ public sealed partial class MainViewModel
                 "Prepare game",
                 $"Another {game.ProxyDll} is already in {path}.\n\n" +
                 $"Adopt as chained proxy: moves it to {game.ChainedDll} and manages it in the library while installing Ultimate ASI Loader.\n" +
-                "Back up and replace: backs it up and installs Ultimate ASI Loader in its place.",
+                "Back up and replace: backs it up and installs Ultimate ASI Loader in its place.\n" +
+                "Replace without backup: permanently overwrites the existing DLL without creating a backup.",
                 "Adopt as chained proxy",
-                "Back up and replace");
+                "Back up and replace",
+                "Replace without backup");
             if (choice == DialogChoice.Cancel) return;
 
             if (choice == DialogChoice.Primary)
@@ -81,10 +83,15 @@ public sealed partial class MainViewModel
                 var result = await Task.Run(() => services.Manager.AdoptForeignProxy(game, path, services.Loader));
                 Report($"Adopted {game.ProxyDll} as {game.ChainedDll} and installed the loader. The previous DLL was saved to {result.BackupPath}.", isError: false);
             }
-            else
+            else if (choice == DialogChoice.Secondary)
             {
                 var backup = await Task.Run(() => services.Loader.InstallBundled(game, path));
                 ReportInstalled(backup);
+            }
+            else if (choice == DialogChoice.Destructive)
+            {
+                await Task.Run(() => services.Loader.InstallBundled(game, path, backupExisting: false));
+                Report($"Loader installed. The previous {game.ProxyDll} was replaced without a backup.", isError: false);
             }
 
             await RefreshAsync();

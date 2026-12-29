@@ -26,6 +26,7 @@ public static class RescriptCli
                 "prepare-directory" => GameCli.PrepareDirectory(rest, output),
                 "add-element" => GameCli.AddElement(rest, output),
                 "remove-element" => GameCli.RemoveElement(rest, output),
+                "list" => ListCli.List(rest, output),
                 _ => UsageError($"Unknown command \"{args[0]}\".", error),
             };
         }
@@ -193,9 +194,10 @@ public static class RescriptCli
         writer.WriteLine("  rescript validate [<dir>]");
         writer.WriteLine("  rescript pack [<dir>] [-o|--output <file>] [-f|--force]");
         writer.WriteLine("  rescript inspect <file.rescript>");
-        writer.WriteLine("  rescript prepare-directory [<dir>] [--binEntryName <dll>] [--game <id>] [--exe <exe>] [--foreign adopt|replace] [--data-dir <dir>]");
+        writer.WriteLine("  rescript prepare-directory [<dir>] [--binEntryName <dll>] [--game <id>] [--exe <exe>] [--foreign adopt|replace|replace-no-backup] [--data-dir <dir>]");
         writer.WriteLine("  rescript add-element <path> [--game-dir <dir>] [--game <id>] [--name <name>] [--disabled] [-f|--force] [--data-dir <dir>]");
         writer.WriteLine("  rescript remove-element <path-or-name> [--game-dir <dir>] [--game <id>] [--data-dir <dir>]");
+        writer.WriteLine("  rescript list [<dir>] [--game-dir <dir>] [--game <id>] [--json] [--data-dir <dir>]");
         writer.WriteLine("  rescript help");
     }
 }

@@ -5,6 +5,7 @@ public enum DialogChoice
     Cancel,
     Primary,
     Secondary,
+    Destructive,
 }
 
 /// <summary>Everything the view model asks the desktop for, so tests can answer instead.</summary>
@@ -16,7 +17,7 @@ public interface IDialogs
 
     Task<bool> ConfirmAsync(string title, string message, string confirmLabel);
 
-    Task<DialogChoice> ChooseAsync(string title, string message, string primaryLabel, string secondaryLabel);
+    Task<DialogChoice> ChooseAsync(string title, string message, string primaryLabel, string secondaryLabel, string? destructiveLabel = null);
 
     Task<bool> EditConfigAsync(string title, string filePath);
 

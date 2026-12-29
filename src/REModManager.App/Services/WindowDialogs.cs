@@ -32,8 +32,8 @@ public sealed class WindowDialogs(Window owner) : IDialogs
     public Task<bool> ConfirmAsync(string title, string message, string confirmLabel) =>
         new ConfirmWindow(title, message, confirmLabel).ShowDialog<bool>(owner);
 
-    public Task<DialogChoice> ChooseAsync(string title, string message, string primaryLabel, string secondaryLabel) =>
-        new ChoiceWindow(title, message, primaryLabel, secondaryLabel).ShowDialog<DialogChoice>(owner);
+    public Task<DialogChoice> ChooseAsync(string title, string message, string primaryLabel, string secondaryLabel, string? destructiveLabel = null) =>
+        new ChoiceWindow(title, message, primaryLabel, secondaryLabel, destructiveLabel).ShowDialog<DialogChoice>(owner);
 
     public Task<bool> EditConfigAsync(string title, string filePath) =>
         new ConfigWindow(title, filePath, OpenExternally).ShowDialog<bool>(owner);

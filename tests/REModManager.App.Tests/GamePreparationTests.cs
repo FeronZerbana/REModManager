@@ -100,6 +100,26 @@ public sealed class GamePreparationTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task ForeignDllReplaceWithoutBackupInstallsLoaderWithNoBackup()
+    {
+        var (_, viewModel, game) = await OpenAsync();
+        var foreignBytes = TestPe.Build(payload: "coop");
+        File.WriteAllBytes(Path.Combine(game, "dinput8.dll"), foreignBytes);
+        await viewModel.ReloadCommand.ExecuteAsync(null);
+
+        _dialogs.Choice = DialogChoice.Destructive;
+        await viewModel.PrepareGameCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, _dialogs.Choices);
+        Assert.False(viewModel.NeedsPreparation);
+        Assert.False(File.Exists(Path.Combine(game, "dinput8Hooked.dll")));
+        Assert.NotEqual(foreignBytes, File.ReadAllBytes(Path.Combine(game, "dinput8.dll")));
+        Assert.True(Directory.Exists(Path.Combine(game, "scripts")));
+        var backupsDir = Path.Combine(_root, "data", "backups", "resident-evil-6");
+        Assert.True(!Directory.Exists(backupsDir) || !Directory.EnumerateFiles(backupsDir).Any());
+    }
+
+    [AvaloniaFact]
     public async Task EnablingAModWithoutLoaderAsksAndRevertsIfCancelled()
     {
         var (_, viewModel, _) = await OpenAsync();

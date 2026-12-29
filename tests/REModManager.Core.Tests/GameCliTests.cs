@@ -114,6 +114,73 @@ public sealed class GameCliTests : IDisposable
         Assert.False(File.Exists(Path.Combine(game, "scripts", "001-mymod", "MyMod.asi")));
     }
 
+    [Fact]
+    public void ListOutputsModsAndGamesInTextAndJson()
+    {
+        var game = GameDir();
+        var data = DataDir();
+        Assert.Equal(0, Run("prepare-directory", game, "--data-dir", data).Code);
+        var pkg = PackRescript("listpkg", "ListMod", "1.2.0");
+        Assert.Equal(0, Run("add-element", pkg, "--game-dir", game, "--data-dir", data).Code);
+
+        var textList = Run("list", "--game-dir", game, "--data-dir", data);
+        Assert.Equal(0, textList.Code);
+        Assert.Contains("ListMod", textList.Out);
+        Assert.Contains("v1.2.0", textList.Out);
+        Assert.Contains("[ON ]", textList.Out);
+
+        var jsonList = Run("list", "--game-dir", game, "--data-dir", data, "--json");
+        Assert.Equal(0, jsonList.Code);
+        Assert.Contains("\"Name\": \"ListMod\"", jsonList.Out);
+        Assert.Contains("\"Version\": \"1.2.0\"", jsonList.Out);
+    }
+
+    [Fact]
+    public void InstanceLockBlocksStateChangesButAllowsPackagingAndList()
+    {
+        var game = GameDir();
+        var data = DataDir();
+        Directory.CreateDirectory(data);
+        var modDir = Directory.CreateDirectory(Path.Combine(_root, "LockPkg")).FullName;
+        File.WriteAllBytes(Path.Combine(modDir, "dinput8.dll"), Sandbox.PluginDll("lock"));
+
+        using var held = new FileStream(
+            Path.Combine(data, "instance.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+
+        var prep = Run("prepare-directory", game, "--data-dir", data);
+        Assert.Equal(1, prep.Code);
+        Assert.Contains("currently running", prep.Err);
+
+        var add = Run("add-element", Path.Combine(modDir, "dinput8.dll"), "--game-dir", game, "--data-dir", data);
+        Assert.Equal(1, add.Code);
+        Assert.Contains("currently running", add.Err);
+
+        var remove = Run("remove-element", "LockPkg", "--game-dir", game, "--data-dir", data);
+        Assert.Equal(1, remove.Code);
+        Assert.Contains("currently running", remove.Err);
+
+        Assert.Equal(0, Run("init", modDir, "--name", "LockPkg").Code);
+        Assert.Equal(0, Run("validate", modDir).Code);
+        Assert.Equal(0, Run("pack", modDir).Code);
+        Assert.Equal(0, Run("list", "--game-dir", game, "--data-dir", data).Code);
+    }
+
+    [Fact]
+    public void PrepareDirectoryReplaceNoBackupDoesNotCreateBackup()
+    {
+        var game = GameDir();
+        var data = DataDir();
+        var foreignBytes = Sandbox.PluginDll("old foreign");
+        File.WriteAllBytes(Path.Combine(game, "dinput8.dll"), foreignBytes);
+
+        var result = Run("prepare-directory", game, "--foreign", "replace-no-backup", "--data-dir", data);
+        Assert.Equal(0, result.Code);
+        Assert.NotEqual(foreignBytes, File.ReadAllBytes(Path.Combine(game, "dinput8.dll")));
+        Assert.True(Directory.Exists(Path.Combine(game, "scripts")));
+        var backupsDir = Path.Combine(data, "backups", "resident-evil-6");
+        Assert.True(!Directory.Exists(backupsDir) || !Directory.EnumerateFiles(backupsDir).Any());
+    }
+
     private string PackRescript(string folderName, string name, string version)
     {
         var dir = Directory.CreateDirectory(Path.Combine(_root, folderName)).FullName;

@@ -36,9 +36,9 @@ not ready, the user can still browse and import mods, and the preparation action
 - Only plugin folder missing: create the plugin folder.
 - `Missing` or `WrongArchitecture`: confirm, install the bundled loader, and create the plugin
   folder.
-- `ForeignDll`: present three choices: adopt the existing DLL as the chained proxy
+- `ForeignDll`: present four choices: adopt the existing DLL as the chained proxy
   (`<proxy>Hooked.dll`, managed in the library) and install the bundled loader; back up and replace
-  it with the bundled loader; or cancel. Adoption refuses if the chained DLL already exists and
-  rolls back if loader installation fails.
+  it with the bundled loader; replace it without creating a backup (highlighted in red); or cancel.
+  Adoption refuses if the chained DLL already exists and rolls back if loader installation fails.
 
 A loader installed from a local file is not checked against a publisher hash.

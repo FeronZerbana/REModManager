@@ -2,12 +2,15 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="REModManager.App.Views.ChoiceWindow"
         Icon="avares://REModManager/Assets/Icon.ico"
-        Width="500" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        MinWidth="520" SizeToContent="WidthAndHeight" CanResize="False" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner">
-  <StackPanel Margin="16" Spacing="16">
+  <StackPanel Margin="16" Spacing="16" MaxWidth="680">
     <TextBlock Name="MessageBlock" TextWrapping="Wrap" />
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
       <Button Name="CancelButton" Content="Cancel" IsCancel="True" IsDefault="True" />
+      <Button Name="DestructiveButton" IsVisible="False"
+              Background="{DynamicResource ErrorBrush}"
+              Foreground="{DynamicResource WindowBrush}" />
       <Button Name="SecondaryButton" />
       <Button Name="PrimaryButton" />
     </StackPanel>

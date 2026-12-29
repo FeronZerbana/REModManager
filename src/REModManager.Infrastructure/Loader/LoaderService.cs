@@ -23,7 +23,7 @@ public sealed class LoaderService(
         && typeof(LoaderService).Assembly.GetManifestResourceInfo(name) is not null;
 
     /// <returns>The backup of the replaced DLL, or null when there was none.</returns>
-    public string? InstallBundled(GameProfile profile, string gamePath)
+    public string? InstallBundled(GameProfile profile, string gamePath, bool backupExisting = true)
     {
         if (processes.IsRunning(profile))
             throw new ModManagerException($"Close {profile.Name} before changing the loader.");
@@ -44,7 +44,7 @@ public sealed class LoaderService(
                 stream.CopyTo(file);
             }
 
-            return InstallFromFile(profile, gamePath, stagedArchive);
+            return InstallFromFile(profile, gamePath, stagedArchive, backupExisting);
         }
         finally
         {
@@ -118,7 +118,7 @@ public sealed class LoaderService(
     }
 
     /// <summary>Accepts the loader DLL itself or a release archive containing it.</summary>
-    public string? InstallFromFile(GameProfile profile, string gamePath, string source)
+    public string? InstallFromFile(GameProfile profile, string gamePath, string source, bool backupExisting = true)
     {
         if (processes.IsRunning(profile))
             throw new ModManagerException($"Close {profile.Name} before changing the loader.");
@@ -133,7 +133,7 @@ public sealed class LoaderService(
                 throw new ModManagerException($"{Path.GetFileName(source)} is not Ultimate ASI Loader.");
             if (info.Architecture != profile.Architecture)
                 throw new ModManagerException($"This loader is {info.Architecture}, but {profile.Name} needs {profile.Architecture}.");
-            var backup = Replace(profile, gamePath, staged);
+            var backup = Replace(profile, gamePath, staged, backupExisting);
             EnsurePluginFolder(profile, gamePath);
             return backup;
         }
@@ -167,13 +167,13 @@ public sealed class LoaderService(
         }
     }
 
-    private string? Replace(GameProfile profile, string gamePath, string staged)
+    private string? Replace(GameProfile profile, string gamePath, string staged, bool backupExisting)
     {
         var target = Path.Combine(gamePath, profile.ProxyDll);
         string? backup = null;
         try
         {
-            if (File.Exists(target)) backup = BackupProxy(profile, gamePath);
+            if (backupExisting && File.Exists(target)) backup = BackupProxy(profile, gamePath);
             File.Copy(staged, target, overwrite: true);
             return backup;
         }

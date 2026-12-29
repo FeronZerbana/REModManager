@@ -61,10 +61,15 @@ rescript init [<dir>] [--name <name>] [--version <ver>] [--description <text>] [
 rescript validate [<dir>]
 rescript pack [<dir>] [-o|--output <file>] [-f|--force]
 rescript inspect <file.rescript>
-rescript prepare-directory [<dir>] [--binEntryName <dll>] [--game <id>] [--exe <exe>] [--foreign adopt|replace] [--data-dir <dir>]
+rescript prepare-directory [<dir>] [--binEntryName <dll>] [--game <id>] [--exe <exe>] [--foreign adopt|replace|replace-no-backup] [--data-dir <dir>]
 rescript add-element <path> [--game-dir <dir>] [--game <id>] [--name <name>] [--disabled] [-f|--force] [--data-dir <dir>]
 rescript remove-element <path-or-name> [--game-dir <dir>] [--game <id>] [--data-dir <dir>]
+rescript list [<dir>] [--game-dir <dir>] [--game <id>] [--json] [--data-dir <dir>]
 ```
+
+State-changing game commands (`prepare-directory`, `add-element`, `remove-element`) acquire
+`instance.lock` so they do not race with an open desktop window. Packaging commands (`init`,
+`validate`, `pack`, `inspect`) and `list` are unaffected by the lock.
 
 When `-o` is omitted, `pack` writes `<Name>-<Version>.rescript` next to the source directory.
 `remove-element` accepts a path inside `scripts/` (or `plugins/`), a hooked DLL path, or a plugin

@@ -53,7 +53,7 @@ internal sealed class FakeDialogs : IDialogs
         return Task.FromResult(Confirm);
     }
 
-    public Task<DialogChoice> ChooseAsync(string title, string message, string primaryLabel, string secondaryLabel)
+    public Task<DialogChoice> ChooseAsync(string title, string message, string primaryLabel, string secondaryLabel, string? destructiveLabel = null)
     {
         Choices++;
         return Task.FromResult(Choice);

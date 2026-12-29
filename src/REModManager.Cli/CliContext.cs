@@ -31,6 +31,38 @@ internal sealed record CliContext(
         return new CliContext(paths, new SettingsStore(paths), new GameProfileStore(paths), inspector, library, manager, loader, processes);
     }
 
+    public IDisposable AcquireLock()
+    {
+        Directory.CreateDirectory(Paths.Root);
+        try
+        {
+            return new FileStream(Path.Combine(Paths.Root, "instance.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        }
+        catch (IOException exception)
+        {
+            throw new ModManagerException(
+                "REModManager is currently running. Close it before changing game mods from the CLI.",
+                exception);
+        }
+    }
+
+    public bool TryResolveGame(string? gameDirArg, string? gameIdArg, out GameProfile? profile, out string gamePath)
+    {
+        try
+        {
+            var resolved = ResolveGame(gameDirArg, gameIdArg);
+            profile = resolved.Profile;
+            gamePath = resolved.GamePath;
+            return true;
+        }
+        catch (ModManagerException)
+        {
+            profile = null;
+            gamePath = string.Empty;
+            return false;
+        }
+    }
+
     public (GameProfile Profile, string GamePath) ResolveGame(string? gameDirArg, string? gameIdArg)
     {
         var settings = Settings.Load();

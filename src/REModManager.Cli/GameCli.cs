@@ -23,6 +23,7 @@ internal static class GameCli
             throw new ModManagerException($"Directory \"{gamePath}\" does not exist.");
 
         var ctx = CliContext.Create(options.GetValueOrDefault("--data-dir"));
+        using var instanceLock = ctx.AcquireLock();
         var rawBinName = options.GetValueOrDefault("--binEntryName");
         var normalizedBin = rawBinName is null ? null : NormalizeDllName(rawBinName);
         var profile = ctx.ResolveOrCreateProfile(
@@ -62,6 +63,7 @@ internal static class GameCli
             throw new ModManagerException($"Source \"{source}\" does not exist.");
 
         var ctx = CliContext.Create(options.GetValueOrDefault("--data-dir"));
+        using var instanceLock = ctx.AcquireLock();
         var (profile, gamePath) = ctx.ResolveGame(options.GetValueOrDefault("--game-dir"), options.GetValueOrDefault("--game"));
         var enable = !flags.Contains("--disabled");
         var force = flags.Contains("--force") || flags.Contains("-f");
@@ -110,6 +112,7 @@ internal static class GameCli
         if (target.Length == 0) throw new ArgumentException("remove-element target cannot be empty.");
 
         var ctx = CliContext.Create(options.GetValueOrDefault("--data-dir"));
+        using var instanceLock = ctx.AcquireLock();
         var (profile, gamePath) = ctx.ResolveGame(options.GetValueOrDefault("--game-dir"), options.GetValueOrDefault("--game"));
         var state = ctx.Manager.LoadState(profile, gamePath);
         var libraryMods = ctx.Library.Load(profile.Id).ToDictionary(mod => mod.Manifest.Id);
@@ -170,11 +173,17 @@ internal static class GameCli
                     output.WriteLine($"Replaced {profile.ProxyDll} with Ultimate ASI Loader (backup: {backup}).");
                     output.WriteLine($"Created {profile.PluginFolder}/.");
                 }
+                else if (action == "replace-no-backup")
+                {
+                    ctx.Loader.InstallBundled(profile, gamePath, backupExisting: false);
+                    output.WriteLine($"Replaced {profile.ProxyDll} with Ultimate ASI Loader without creating a backup.");
+                    output.WriteLine($"Created {profile.PluginFolder}/.");
+                }
                 else
                 {
                     throw new ModManagerException(
                         $"Another {profile.ProxyDll} already exists in {gamePath}. " +
-                        "Re-run with --foreign adopt (preserve as chained proxy) or --foreign replace (back up and replace).");
+                        "Re-run with --foreign adopt (preserve as chained proxy), --foreign replace (back up and replace), or --foreign replace-no-backup.");
                 }
 
                 break;

@@ -23,6 +23,10 @@ updated: 2026-12-28
 - Standalone `RescriptInspectorWindow` opened by passing a `.rescript` path on startup, with live
   manifest editing, `.png`/`.ini` file pickers opening in the package directory, atomic archive
   updates (`RescriptPackage.Update`), and `.rescript` file associations in the installers.
+- Red "Replace without backup" option when preparing a game with a foreign proxy DLL (GUI and
+  `--foreign replace-no-backup` in CLI).
+- CLI `list` command (text and `--json`) and `instance.lock` checks on state-changing CLI commands
+  without blocking packaging commands.
 - Root `Icon.ico` applied to the executable and all application windows.
 
 Phase 2: named mod sets with a built-in Vanilla, switched in one transaction, and the `remod.json`
