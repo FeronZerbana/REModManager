@@ -65,7 +65,7 @@ ConfigTarget: plugin    # plugin or root
 
 ### rescript CLI
 
-Creates, validates, packs and inspects `.rescript` packages. 
+Creates, validates, packs, and inspects `.rescript` packages, and manages game installations and mods headlessly.
 
 ### Commands
 
@@ -83,4 +83,18 @@ rescript pack [<dir>] [-o|--output <file>] [-f|--force]
 
 # Inspect metadata inside an existing .rescript package
 rescript inspect <file.rescript>
+
+# Prepare a game directory (installs Ultimate ASI Loader and creates scripts/)
+rescript prepare-directory [<dir>] [--binEntryName <dll>] [--game <id>] [--exe <exe>] [--foreign adopt|replace|replace-no-backup] [--data-dir <dir>]
+
+# Import and enable a mod (.dll, .asi, .rescript, .zip, or folder)
+rescript add-element <path> [--game-dir <dir>] [--game <id>] [--name <name>] [--disabled] [-f|--force] [--data-dir <dir>]
+
+# Remove a mod by scripts/ path, hooked DLL path, or plugin name (scripts/ plugins only)
+rescript remove-element <path-or-name> [--game-dir <dir>] [--game <id>] [--data-dir <dir>]
+
+# List mods for a game, or registered game profiles (text or JSON)
+rescript list [<dir>] [--game-dir <dir>] [--game <id>] [--json] [--data-dir <dir>]
 ```
+
+State-changing commands (`prepare-directory`, `add-element`, `remove-element`) check `instance.lock` so they do not conflict with an open desktop window. Packaging commands (`init`, `validate`, `pack`, `inspect`) and `list` are not blocked by the lock.
