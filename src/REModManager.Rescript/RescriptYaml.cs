@@ -39,7 +39,9 @@ public static class RescriptYaml
             dto.PreviewImage,
             dto.Config,
             target,
-            dto.Description).Validate();
+            dto.Description,
+            dto.Game,
+            dto.Executable).Validate();
     }
 
     public static string Serialize(RescriptManifest manifest)
@@ -50,6 +52,8 @@ public static class RescriptYaml
             Name = validated.Name,
             Version = validated.Version,
             Description = validated.Description ?? string.Empty,
+            Game = validated.Game ?? string.Empty,
+            Executable = validated.Executable ?? string.Empty,
             PreviewImage = validated.PreviewImage ?? string.Empty,
             Config = validated.Config ?? string.Empty,
             ConfigTarget = validated.ConfigTarget.ToString().ToLowerInvariant(),
@@ -75,6 +79,10 @@ public static class RescriptYaml
         public string? Version { get; set; }
 
         public string? Description { get; set; }
+
+        public string? Game { get; set; }
+
+        public string? Executable { get; set; }
 
         public string? PreviewImage { get; set; }
 

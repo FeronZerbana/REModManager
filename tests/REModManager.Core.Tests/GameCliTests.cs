@@ -181,12 +181,40 @@ public sealed class GameCliTests : IDisposable
         Assert.True(!Directory.Exists(backupsDir) || !Directory.EnumerateFiles(backupsDir).Any());
     }
 
-    private string PackRescript(string folderName, string name, string version)
+    [Fact]
+    public void BindGameAndSignatureValidationWorkInCli()
+    {
+        var game = GameDir();
+        var data = DataDir();
+        Assert.Equal(0, Run("prepare-directory", game, "--data-dir", data).Code);
+
+        var modDir = Directory.CreateDirectory(Path.Combine(_root, "SignedMod")).FullName;
+        File.WriteAllBytes(Path.Combine(modDir, "dinput8.dll"), Sandbox.PluginDll("signed"));
+        Assert.Equal(0, Run("init", modDir, "--name", "SignedMod", "--version", "1.0.0", "--game", "resident-evil-revelations-2").Code);
+
+        var wrongPkg = Path.Combine(_root, "WrongGame.rescript");
+        Assert.Equal(0, Run("pack", modDir, "-o", wrongPkg).Code);
+
+        var refused = Run("add-element", wrongPkg, "--game-dir", game, "--data-dir", data);
+        Assert.Equal(1, refused.Code);
+        Assert.Contains("probably not work with your game", refused.Err);
+
+        var boundPkg = Path.Combine(_root, "BoundGame.rescript");
+        Assert.Equal(0, Run("pack", modDir, "--bind-game", game, "-o", boundPkg, "--data-dir", data).Code);
+        var manifest = RescriptPackage.ReadManifest(boundPkg);
+        Assert.Equal("resident-evil-6", manifest.Game);
+        Assert.Equal("BH6.exe", manifest.Executable);
+
+        var accepted = Run("add-element", boundPkg, "--game-dir", game, "--data-dir", data);
+        Assert.Equal(0, accepted.Code);
+    }
+
+    private string PackRescript(string folderName, string name, string version, string? game = "resident-evil-6", string? executable = "BH6.exe")
     {
         var dir = Directory.CreateDirectory(Path.Combine(_root, folderName)).FullName;
         File.WriteAllText(
             Path.Combine(dir, RescriptYaml.FileName),
-            RescriptYaml.Serialize(new RescriptManifest(name, version)));
+            RescriptYaml.Serialize(new RescriptManifest(name, version, Game: game, Executable: executable)));
         File.WriteAllBytes(Path.Combine(dir, "dinput8.dll"), Sandbox.PluginDll($"{name}-{version}"));
         var output = Path.Combine(_root, $"{name}-{version}.rescript");
         RescriptPackage.Pack(dir, output, overwrite: true);

@@ -190,4 +190,15 @@ public sealed class RescriptTests : IDisposable
         Assert.Throws<ModManagerException>(() => RescriptPackage.Update(pkg, bad));
         Assert.Equal("2.0.0", RescriptPackage.ReadManifest(pkg).Version);
     }
+
+    [Fact]
+    public void GameSignatureCheckEvaluatesCompatibleMissingAndMismatch()
+    {
+        Assert.Equal(GameSignatureStatus.MissingSignature, GameSignatureCheck.Evaluate(_sandbox.Profile, null, null));
+        Assert.Equal(GameSignatureStatus.Compatible, GameSignatureCheck.Evaluate(_sandbox.Profile, "resident-evil-6", null));
+        Assert.Equal(GameSignatureStatus.Compatible, GameSignatureCheck.Evaluate(_sandbox.Profile, null, "BH6.exe"));
+        Assert.Equal(GameSignatureStatus.Compatible, GameSignatureCheck.Evaluate(_sandbox.Profile, "resident-evil-6", "bh6.exe"));
+        Assert.Equal(GameSignatureStatus.Mismatch, GameSignatureCheck.Evaluate(_sandbox.Profile, "resident-evil-revelations-2", null));
+        Assert.Equal(GameSignatureStatus.Mismatch, GameSignatureCheck.Evaluate(_sandbox.Profile, null, "rerev2.exe"));
+    }
 }

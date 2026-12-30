@@ -29,6 +29,10 @@ internal sealed class FakeDialogs : IDialogs
 
     public int Confirmations { get; private set; }
 
+    public bool LastConfirmDestructive { get; private set; }
+
+    public string? LastConfirmMessage { get; private set; }
+
     public DialogChoice Choice { get; set; } = DialogChoice.Cancel;
 
     public int Choices { get; private set; }
@@ -47,9 +51,11 @@ internal sealed class FakeDialogs : IDialogs
 
     public Task<string?> PickFolderAsync(string title) => Task.FromResult<string?>(null);
 
-    public Task<bool> ConfirmAsync(string title, string message, string confirmLabel)
+    public Task<bool> ConfirmAsync(string title, string message, string confirmLabel, bool isDestructive = false)
     {
         Confirmations++;
+        LastConfirmDestructive = isDestructive;
+        LastConfirmMessage = message;
         return Task.FromResult(Confirm);
     }
 

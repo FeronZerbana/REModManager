@@ -12,6 +12,7 @@ updated: 2026-12-28
 | The same plugin enabled twice, or also present unmanaged | Error |
 | Unmanaged plugin with the same name as an enabled mod | Warning |
 | Plugin architecture differs from the game | Error |
+| Declared `Game` or `Executable` differs from the active game | Warning |
 | `LoadPlugins=0` or `LoadRecursively=0` in the loader settings | Error |
 | Enabled mods without a working loader | Error |
 | Invalid or overlapping declared hooks | Warning |

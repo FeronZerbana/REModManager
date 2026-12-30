@@ -15,7 +15,7 @@ public interface IDialogs
 
     Task<string?> PickFolderAsync(string title);
 
-    Task<bool> ConfirmAsync(string title, string message, string confirmLabel);
+    Task<bool> ConfirmAsync(string title, string message, string confirmLabel, bool isDestructive = false);
 
     Task<DialogChoice> ChooseAsync(string title, string message, string primaryLabel, string secondaryLabel, string? destructiveLabel = null);
 

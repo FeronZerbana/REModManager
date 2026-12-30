@@ -26,13 +26,17 @@ public sealed record RescriptManifest(
     string? PreviewImage = null,
     string? Config = null,
     ConfigTarget ConfigTarget = ConfigTarget.Plugin,
-    string? Description = null)
+    string? Description = null,
+    string? Game = null,
+    string? Executable = null)
 {
     public RescriptManifest Validate()
     {
         var name = PluginName.Normalize(Name);
         var version = RescriptVersion.Require(Version);
         var description = string.IsNullOrWhiteSpace(Description) ? null : Description.Trim();
+        var game = string.IsNullOrWhiteSpace(Game) ? null : Game.Trim();
+        var executable = string.IsNullOrWhiteSpace(Executable) ? null : ValidateExecutable(Executable.Trim());
         var previewImage = string.IsNullOrWhiteSpace(PreviewImage) ? null : RelativePath.Require(PreviewImage.Trim());
         var config = string.IsNullOrWhiteSpace(Config) ? null : RelativePath.Require(Config.Trim());
 
@@ -41,7 +45,15 @@ public sealed record RescriptManifest(
         if (config is not null && !config.EndsWith(".ini", StringComparison.OrdinalIgnoreCase))
             throw new ModManagerException($"Config \"{config}\" must be a .ini file.");
 
-        return new RescriptManifest(name, version, previewImage, config, ConfigTarget, description);
+        return new RescriptManifest(name, version, previewImage, config, ConfigTarget, description, game, executable);
+    }
+
+    private static string ValidateExecutable(string value)
+    {
+        var normalized = RelativePath.Require(value);
+        if (RelativePath.FileName(normalized) != normalized || !normalized.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            throw new ModManagerException($"Executable \"{value}\" must be a plain .exe file name.");
+        return normalized;
     }
 }
 

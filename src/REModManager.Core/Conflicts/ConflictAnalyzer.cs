@@ -29,6 +29,7 @@ public static class ConflictAnalyzer
         SharedRootFiles,
         DuplicatePlugins,
         WrongArchitecture,
+        WrongGameSignature,
         DisabledLoading,
         InvalidHookAddresses,
         OverlappingHooks,
@@ -77,6 +78,14 @@ public static class ConflictAnalyzer
         input.EnabledMods
             .Where(mod => mod.Manifest.Architecture != input.Profile.Architecture)
             .Select(mod => Between(ConflictSeverity.Error, [mod], $"is {mod.Manifest.Architecture}, but the game is {input.Profile.Architecture}."));
+
+    private static IEnumerable<Conflict> WrongGameSignature(ConflictInput input) =>
+        input.EnabledMods
+            .Where(mod => GameSignatureCheck.Evaluate(input.Profile, mod.Manifest.TargetGame, mod.Manifest.TargetExecutable) == GameSignatureStatus.Mismatch)
+            .Select(mod => Between(
+                ConflictSeverity.Warning,
+                [mod],
+                $"targets {GameSignatureCheck.DescribeDeclared(mod.Manifest.TargetGame, mod.Manifest.TargetExecutable)}, not {input.Profile.Name} ({input.Profile.Executable})."));
 
     private static IEnumerable<Conflict> DisabledLoading(ConflictInput input)
     {

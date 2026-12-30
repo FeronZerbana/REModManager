@@ -27,6 +27,9 @@ updated: 2026-12-28
   `--foreign replace-no-backup` in CLI).
 - CLI `list` command (text and `--json`) and `instance.lock` checks on state-changing CLI commands
   without blocking packaging commands.
+- Optional `Game` and `Executable` signature fields in `rescript.yaml` and `mod.json`, with
+  unsigned warning, red mismatch confirmation (`Import anyway`), `ConflictAnalyzer` warning,
+  inspector dropdown/input, and CLI `init --game/--executable` + `pack --bind-game`.
 - Root `Icon.ico` applied to the executable and all application windows.
 
 Phase 2: named mod sets with a built-in Vanilla, switched in one transaction, and the `remod.json`

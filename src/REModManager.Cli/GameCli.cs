@@ -74,6 +74,13 @@ internal static class GameCli
         if (ext == ".rescript")
         {
             var preview = ctx.Manager.InspectRescript(profile, gamePath, source);
+            var sig = GameSignatureCheck.Evaluate(profile, preview.Manifest.Game, preview.Manifest.Executable);
+            if (sig == GameSignatureStatus.MissingSignature)
+                output.WriteLine($"Warning: {GameSignatureCheck.MissingSignatureWarning}");
+            else if (sig == GameSignatureStatus.Mismatch && !force)
+                throw new ModManagerException(
+                    $"{GameSignatureCheck.MismatchWarning} Declared: {GameSignatureCheck.DescribeDeclared(preview.Manifest.Game, preview.Manifest.Executable)}; current game: {profile.Name} ({profile.Executable}). Pass --force to import anyway.");
+
             if (preview.Kind == RescriptInstallKind.Downgrade && !force)
                 throw new ModManagerException(
                     $"\"{preview.Manifest.Name}\" {preview.Manifest.Version} is older than installed version {preview.ExistingVersion}. Pass --force to downgrade.");
@@ -248,20 +255,8 @@ internal static class GameCli
         if (ctx.Processes.IsRunning(profile))
             throw new ModManagerException($"Close {profile.Name} before changing its files.");
         var full = FileSystem.Resolve(gamePath, relative);
-        if (Directory.Exists(full))
-        {
-            Directory.Delete(full, recursive: true);
-            output.WriteLine($"Removed unmanaged folder {relative}.");
-            return;
-        }
-
-        if (File.Exists(full))
-        {
-            File.Delete(full);
-            output.WriteLine($"Removed unmanaged plugin {relative}.");
-            return;
-        }
-
+        if (Directory.Exists(full)) { Directory.Delete(full, recursive: true); output.WriteLine($"Removed unmanaged folder {relative}."); return; }
+        if (File.Exists(full)) { File.Delete(full); output.WriteLine($"Removed unmanaged plugin {relative}."); return; }
         throw new ModManagerException($"\"{relative}\" does not exist in {gamePath}.");
     }
 

@@ -44,12 +44,12 @@ public sealed class RescriptUiTests : IDisposable
         return (window, viewModel, game);
     }
 
-    private string BuildRescript(string archiveName, string version)
+    private string BuildRescript(string archiveName, string version, string? game = "resident-evil-6", string? executable = "BH6.exe")
     {
-        var folder = Directory.CreateDirectory(Path.Combine(_root, "pkg", version)).FullName;
+        var folder = Directory.CreateDirectory(Path.Combine(_root, "pkg", $"{archiveName}-{version}")).FullName;
         File.WriteAllText(
             Path.Combine(folder, RescriptYaml.FileName),
-            RescriptYaml.Serialize(new RescriptManifest("GoreMod", version, "preview.png", "gore.ini", ConfigTarget.Plugin, $"Release {version}")));
+            RescriptYaml.Serialize(new RescriptManifest("GoreMod", version, "preview.png", "gore.ini", ConfigTarget.Plugin, $"Release {version}", game, executable)));
         File.WriteAllBytes(Path.Combine(folder, "dinput8.dll"), TestPe.Build(payload: $"gore-{version}"));
         File.WriteAllBytes(Path.Combine(folder, "preview.png"), OnePixelPng);
         File.WriteAllBytes(Path.Combine(folder, "shot2.png"), OnePixelPng);
@@ -129,5 +129,31 @@ public sealed class RescriptUiTests : IDisposable
         Assert.Contains("tuner_web_port = 7766", saved);
         Assert.Contains("hot_reload = true", saved);
         owner.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task UnsignedAndMismatchedRescriptsShowExpectedWarnings()
+    {
+        var (_, viewModel, _) = await OpenPreparedAsync();
+        var unsigned = BuildRescript("Unsigned.rescript", "1.0.0", game: null, executable: null);
+        _dialogs.Confirm = false;
+
+        await viewModel.ImportDroppedFileAsync(unsigned);
+        Assert.Equal(1, _dialogs.Confirmations);
+        Assert.False(_dialogs.LastConfirmDestructive);
+        Assert.Contains("does not have an executable signature", _dialogs.LastConfirmMessage);
+        Assert.Empty(viewModel.Mods);
+
+        var wrongGame = BuildRescript("Wrong.rescript", "1.0.0", game: "resident-evil-revelations-2", executable: "rerev2.exe");
+        await viewModel.ImportDroppedFileAsync(wrongGame);
+        Assert.Equal(2, _dialogs.Confirmations);
+        Assert.True(_dialogs.LastConfirmDestructive);
+        Assert.Contains("probably not work with your game", _dialogs.LastConfirmMessage);
+        Assert.Empty(viewModel.Mods);
+
+        _dialogs.Confirm = true;
+        await viewModel.ImportDroppedFileAsync(wrongGame);
+        Assert.Single(viewModel.Mods);
+        Assert.True(viewModel.Mods.Single().HasWarning);
     }
 }

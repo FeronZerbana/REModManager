@@ -43,10 +43,14 @@ public static class RescriptCli
 
     private static int Pack(string[] args, TextWriter output)
     {
-        var (positional, options, flags) = ParseArgs(args, ["-o", "--output"], ["-f", "--force"]);
+        var (positional, options, flags) = ParseArgs(args, ["-o", "--output", "--bind-game", "--data-dir"], ["-f", "--force"]);
         if (positional.Count > 1) throw new ArgumentException("pack expects at most one source directory.");
 
         var sourceDir = positional.Count == 1 ? Path.GetFullPath(positional[0]) : Environment.CurrentDirectory;
+        var bindTarget = options.GetValueOrDefault("--bind-game");
+        if (!string.IsNullOrWhiteSpace(bindTarget))
+            BindGameManifest(sourceDir, bindTarget, options.GetValueOrDefault("--data-dir"));
+
         var layout = RescriptPackage.ValidateDirectory(sourceDir);
         var defaultName = $"{layout.Manifest.Name}-{layout.Manifest.Version}{RescriptPackage.Extension}";
         var parentDir = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(sourceDir)) ?? Environment.CurrentDirectory;
@@ -90,7 +94,7 @@ public static class RescriptCli
     {
         var (positional, options, flags) = ParseArgs(
             args,
-            ["--name", "--version", "--description", "--preview-image", "--config", "--config-target"],
+            ["--name", "--version", "--description", "--game", "--executable", "--preview-image", "--config", "--config-target", "--data-dir"],
             ["-f", "--force"]);
         if (positional.Count > 1) throw new ArgumentException("init expects at most one target directory.");
 
@@ -105,11 +109,21 @@ public static class RescriptCli
         var name = options.GetValueOrDefault("--name") ?? folderName;
         var version = options.GetValueOrDefault("--version") ?? "1.0.0";
         var description = options.GetValueOrDefault("--description");
+        var game = options.GetValueOrDefault("--game");
+        var executable = options.GetValueOrDefault("--executable");
+        if (!string.IsNullOrWhiteSpace(game) && string.IsNullOrWhiteSpace(executable))
+        {
+            var ctx = CliContext.Create(options.GetValueOrDefault("--data-dir"));
+            var matched = ctx.Profiles.Load().Profiles
+                .FirstOrDefault(item => item.Id.Equals(game.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (matched is not null) executable = matched.Executable;
+        }
+
         var previewImage = options.GetValueOrDefault("--preview-image");
         var config = options.GetValueOrDefault("--config");
         var target = ParseConfigTarget(options.GetValueOrDefault("--config-target"));
 
-        var manifest = new RescriptManifest(name, version, previewImage, config, target, description).Validate();
+        var manifest = new RescriptManifest(name, version, previewImage, config, target, description, game, executable).Validate();
         File.WriteAllText(yamlPath, RescriptYaml.Serialize(manifest));
         output.WriteLine($"Created {yamlPath}");
         return 0;
@@ -167,11 +181,52 @@ public static class RescriptCli
         output.WriteLine($"Files:  {layout.AllFiles.Count}");
     }
 
+    private static void BindGameManifest(string sourceDir, string bindTarget, string? dataDir)
+    {
+        var yamlPath = Path.Combine(sourceDir, RescriptYaml.FileName);
+        if (!File.Exists(yamlPath))
+            throw new ModManagerException($"{RescriptYaml.FileName} was not found in {sourceDir}.");
+
+        var current = RescriptYaml.Parse(File.ReadAllText(yamlPath), yamlPath);
+        var ctx = CliContext.Create(dataDir);
+        var profiles = ctx.Profiles.Load().Profiles;
+
+        string? gameId = null;
+        string? executable = null;
+        if (Directory.Exists(bindTarget))
+        {
+            var matchedProfile = profiles.FirstOrDefault(item => File.Exists(Path.Combine(bindTarget, item.Executable)));
+            if (matchedProfile is not null)
+            {
+                gameId = matchedProfile.Id;
+                executable = matchedProfile.Executable;
+            }
+            else
+            {
+                var exe = Directory.EnumerateFiles(bindTarget, "*.exe").Order(StringComparer.OrdinalIgnoreCase).FirstOrDefault()
+                    ?? throw new ModManagerException($"No .exe was found in {bindTarget}.");
+                executable = Path.GetFileName(exe);
+            }
+        }
+        else
+        {
+            var matchedProfile = profiles.FirstOrDefault(item => item.Id.Equals(bindTarget.Trim(), StringComparison.OrdinalIgnoreCase))
+                ?? throw new ModManagerException($"Game profile or directory \"{bindTarget}\" was not found.");
+            gameId = matchedProfile.Id;
+            executable = matchedProfile.Executable;
+        }
+
+        var updated = current with { Game = gameId ?? current.Game, Executable = executable ?? current.Executable };
+        File.WriteAllText(yamlPath, RescriptYaml.Serialize(updated.Validate()));
+    }
+
     private static void WriteManifest(TextWriter output, RescriptManifest manifest)
     {
         output.WriteLine($"Name:        {manifest.Name}");
         output.WriteLine($"Version:     {manifest.Version}");
         if (manifest.Description is not null) output.WriteLine($"Description: {manifest.Description}");
+        if (manifest.Game is not null) output.WriteLine($"Game:        {manifest.Game}");
+        if (manifest.Executable is not null) output.WriteLine($"Executable:  {manifest.Executable}");
         if (manifest.PreviewImage is not null) output.WriteLine($"Preview:     {manifest.PreviewImage}");
         if (manifest.Config is not null)
         {
@@ -190,9 +245,9 @@ public static class RescriptCli
     private static void WriteUsage(TextWriter writer)
     {
         writer.WriteLine("Usage:");
-        writer.WriteLine("  rescript init [<dir>] [--name <name>] [--version <ver>] [--description <text>] [--preview-image <png>] [--config <ini>] [--config-target plugin|root] [-f|--force]");
+        writer.WriteLine("  rescript init [<dir>] [--name <name>] [--version <ver>] [--description <text>] [--game <id>] [--executable <exe>] [--preview-image <png>] [--config <ini>] [--config-target plugin|root] [-f|--force]");
         writer.WriteLine("  rescript validate [<dir>]");
-        writer.WriteLine("  rescript pack [<dir>] [-o|--output <file>] [-f|--force]");
+        writer.WriteLine("  rescript pack [<dir>] [-o|--output <file>] [--bind-game <dir-or-id>] [-f|--force]");
         writer.WriteLine("  rescript inspect <file.rescript>");
         writer.WriteLine("  rescript prepare-directory [<dir>] [--binEntryName <dll>] [--game <id>] [--exe <exe>] [--foreign adopt|replace|replace-no-backup] [--data-dir <dir>]");
         writer.WriteLine("  rescript add-element <path> [--game-dir <dir>] [--game <id>] [--name <name>] [--disabled] [-f|--force] [--data-dir <dir>]");

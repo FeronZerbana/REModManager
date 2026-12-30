@@ -104,6 +104,8 @@ public sealed partial class ModLibrary
                 Name = manifest.Name,
                 Version = manifest.Version,
                 Description = manifest.Description,
+                TargetGame = manifest.Game,
+                TargetExecutable = manifest.Executable,
                 Mode = existing?.Mode ?? DeploymentMode.Plugin,
                 EntryFile = entryFile,
                 Architecture = profile.Architecture,

@@ -56,6 +56,12 @@ public sealed record ModManifest
     /// <summary>Optional description declared by a .rescript package.</summary>
     public string? Description { get; init; }
 
+    /// <summary>Optional target game profile id declared by a .rescript package.</summary>
+    public string? TargetGame { get; init; }
+
+    /// <summary>Optional target executable file name declared by a .rescript package.</summary>
+    public string? TargetExecutable { get; init; }
+
     /// <summary>Optional relative path inside files/ to the primary .ini file declared by .rescript.</summary>
     public string? ConfigFile { get; init; }
 

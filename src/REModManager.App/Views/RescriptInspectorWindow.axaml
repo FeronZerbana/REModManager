@@ -31,7 +31,7 @@
           <Image Name="PreviewImageControl" Source="{Binding PreviewBitmap}" MaxHeight="180" Stretch="Uniform" />
         </Border>
 
-        <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="10">
+        <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="10">
           <TextBlock Grid.Row="0" Classes="muted" Text="Name" VerticalAlignment="Center" />
           <TextBox Grid.Row="0" Grid.Column="1" Name="NameBox" Text="{Binding Name}" />
 
@@ -42,22 +42,36 @@
           <TextBox Grid.Row="2" Grid.Column="1" Name="DescriptionBox" Text="{Binding Description}"
                    AcceptsReturn="True" TextWrapping="Wrap" Height="72" />
 
-          <TextBlock Grid.Row="3" Classes="muted" Text="PreviewImage" VerticalAlignment="Center" />
-          <Grid Grid.Row="3" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+          <TextBlock Grid.Row="3" Classes="muted" Text="Game (optional)" VerticalAlignment="Center" />
+          <ComboBox Grid.Row="3" Grid.Column="1" Name="GameBox" HorizontalAlignment="Stretch"
+                    ItemsSource="{Binding GameOptions}" SelectedItem="{Binding SelectedGameOption}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:GameProfileOption">
+                <TextBlock Text="{Binding Label}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+
+          <TextBlock Grid.Row="4" Classes="muted" Text="Executable" VerticalAlignment="Center" />
+          <TextBox Grid.Row="4" Grid.Column="1" Name="ExecutableBox" Text="{Binding Executable}"
+                   PlaceholderText="Optional, e.g. BH6.exe" />
+
+          <TextBlock Grid.Row="5" Classes="muted" Text="PreviewImage" VerticalAlignment="Center" />
+          <Grid Grid.Row="5" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6">
             <TextBox Name="PreviewImageBox" Text="{Binding PreviewImage}" />
             <Button Grid.Column="1" Name="BrowsePreviewButton" Content="Browse..."
                     Command="{Binding BrowsePreviewImageCommand}" />
           </Grid>
 
-          <TextBlock Grid.Row="4" Classes="muted" Text="Config" VerticalAlignment="Center" />
-          <Grid Grid.Row="4" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+          <TextBlock Grid.Row="6" Classes="muted" Text="Config" VerticalAlignment="Center" />
+          <Grid Grid.Row="6" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6">
             <TextBox Name="ConfigBox" Text="{Binding Config}" />
             <Button Grid.Column="1" Name="BrowseConfigButton" Content="Browse..."
                     Command="{Binding BrowseConfigCommand}" />
           </Grid>
 
-          <TextBlock Grid.Row="5" Classes="muted" Text="ConfigTarget" VerticalAlignment="Center" />
-          <ComboBox Grid.Row="5" Grid.Column="1" Name="ConfigTargetBox" Width="160"
+          <TextBlock Grid.Row="7" Classes="muted" Text="ConfigTarget" VerticalAlignment="Center" />
+          <ComboBox Grid.Row="7" Grid.Column="1" Name="ConfigTargetBox" Width="160"
                     ItemsSource="{Binding ConfigTargets}" SelectedItem="{Binding ConfigTarget}" />
         </Grid>
 

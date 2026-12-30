@@ -29,8 +29,8 @@ public sealed class WindowDialogs(Window owner) : IDialogs
         return folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
     }
 
-    public Task<bool> ConfirmAsync(string title, string message, string confirmLabel) =>
-        new ConfirmWindow(title, message, confirmLabel).ShowDialog<bool>(owner);
+    public Task<bool> ConfirmAsync(string title, string message, string confirmLabel, bool isDestructive = false) =>
+        new ConfirmWindow(title, message, confirmLabel, isDestructive).ShowDialog<bool>(owner);
 
     public Task<DialogChoice> ChooseAsync(string title, string message, string primaryLabel, string secondaryLabel, string? destructiveLabel = null) =>
         new ChoiceWindow(title, message, primaryLabel, secondaryLabel, destructiveLabel).ShowDialog<DialogChoice>(owner);

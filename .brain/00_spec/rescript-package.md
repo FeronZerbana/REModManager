@@ -25,9 +25,15 @@ ConfigTarget: root
 | `Name` | required; normalized plugin base name, deployed as `<Name>.asi` |
 | `Version` | required; compared numerically for upgrade, downgrade, or reinstall detection |
 | `Description` | optional text shown in the mod details panel |
+| `Game` | optional target game profile id (e.g. `resident-evil-6`) |
+| `Executable` | optional target executable file name (e.g. `BH6.exe`) |
 | `PreviewImage` | optional relative path to a `.png` shown on hover over the mod list |
 | `Config` | optional relative path to a `.ini` file |
 | `ConfigTarget` | optional: `plugin` (default, inside `scripts/NNN-id/`) or `root` (game folder) |
+
+If neither `Game` nor `Executable` is set, importing warns that the mod has no executable signature.
+If either disagrees with the selected game, importing shows a mismatch warning with a red
+**Import anyway** button (and the CLI refuses unless `--force` is passed).
 
 All `.png` images inside the package are stored under `library/<game>/<mod>/images/` (never deployed
 to the game) and displayed in the details panel carousel, with `PreviewImage` listed first.

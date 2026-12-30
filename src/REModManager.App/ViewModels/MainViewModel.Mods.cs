@@ -48,6 +48,23 @@ public sealed partial class MainViewModel
             var path = GamePath;
             var preview = await Task.Run(() => services.Manager.InspectRescript(game, path, file));
             var manifest = preview.Manifest;
+            var signatureStatus = GameSignatureCheck.Evaluate(game, manifest.Game, manifest.Executable);
+            if (signatureStatus == GameSignatureStatus.MissingSignature)
+            {
+                if (!await dialogs.ConfirmAsync("Unsigned mod", GameSignatureCheck.MissingSignatureWarning, "Import"))
+                    return;
+            }
+            else if (signatureStatus == GameSignatureStatus.Mismatch)
+            {
+                var declared = GameSignatureCheck.DescribeDeclared(manifest.Game, manifest.Executable);
+                if (!await dialogs.ConfirmAsync(
+                    "Game mismatch",
+                    $"{GameSignatureCheck.MismatchWarning}\n\nPackage targets: {declared}\nCurrent game: {game.Name} ({game.Executable})",
+                    "Import anyway",
+                    isDestructive: true))
+                    return;
+            }
+
             var enableWhenNew = true;
 
             switch (preview.Kind)
