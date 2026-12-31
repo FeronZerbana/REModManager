@@ -34,6 +34,12 @@ public sealed class GameProfileStore(DataPaths paths)
         return new ProfileLoadResult([.. profiles.Values.OrderBy(profile => profile.Name)], errors);
     }
 
+    public void Save(GameProfile profile)
+    {
+        profile.Validate();
+        JsonFile.Write(Path.Combine(paths.Profiles, profile.Id + ".json"), profile);
+    }
+
     private static IEnumerable<GameProfile> BuiltIn()
     {
         var assembly = typeof(GameProfileStore).Assembly;

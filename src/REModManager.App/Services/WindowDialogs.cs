@@ -2,9 +2,11 @@ using System.ComponentModel;
 using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
+using REModManager.App.ViewModels;
 using REModManager.App.Views;
 using REModManager.Core.Common;
 using REModManager.Core.State;
+using REModManager.Infrastructure.Games;
 
 namespace REModManager.App.Services;
 
@@ -37,6 +39,13 @@ public sealed class WindowDialogs(Window owner) : IDialogs
 
     public Task<bool> EditConfigAsync(string title, string filePath) =>
         new ConfigWindow(title, filePath, OpenExternally).ShowDialog<bool>(owner);
+
+    public Task<AddGameResult?> AddGameAsync(IPeInspector inspector, IReadOnlyCollection<string> existingIds)
+    {
+        var dialog = new AddGameWindow();
+        dialog.DataContext = new AddGameViewModel(new WindowDialogs(dialog), inspector, existingIds);
+        return dialog.ShowDialog<AddGameResult?>(owner);
+    }
 
     public Task<string?> PromptAsync(string title, string message, string confirmLabel) =>
         new NamePromptWindow(title, message, confirmLabel, ModSets.MaximumNameLength).ShowDialog<string?>(owner);

@@ -9,6 +9,28 @@ namespace REModManager.App.ViewModels;
 public sealed partial class MainViewModel
 {
     [RelayCommand]
+    private async Task AddGameAsync()
+    {
+        var existingIds = Games.Select(game => game.Id).ToList();
+        var result = await dialogs.AddGameAsync(services.Inspector, existingIds);
+        if (result is null) return;
+
+        await RunAsync(async () =>
+        {
+            services.Profiles.Save(result.Profile);
+            RememberPath(result.Profile, result.GamePath);
+
+            var loaded = services.Profiles.Load();
+            Games.Clear();
+            foreach (var profile in loaded.Profiles) Games.Add(profile);
+            SelectedGame = Games.FirstOrDefault(game => game.Id == result.Profile.Id);
+            GamePath = result.GamePath;
+            Report($"Added game \"{result.Profile.Name}\" ({result.Profile.ProxyDll}).", isError: false);
+            await RefreshAsync();
+        });
+    }
+
+    [RelayCommand]
     private Task BrowseGameFolderAsync() => RunAsync(async () =>
     {
         if (SelectedGame is not { } game) return;

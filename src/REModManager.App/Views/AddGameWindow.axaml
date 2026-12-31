@@ -1,0 +1,49 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:REModManager.App.ViewModels"
+        x:Class="REModManager.App.Views.AddGameWindow"
+        x:DataType="vm:AddGameViewModel"
+        Title="Add game"
+        Icon="avares://REModManager/Assets/Icon.ico"
+        Width="520" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="16" Spacing="12">
+    <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="10">
+      <TextBlock Grid.Row="0" Classes="muted" Text="Name" VerticalAlignment="Center" />
+      <TextBox Grid.Row="0" Grid.Column="1" Name="GameNameBox" Text="{Binding Name}"
+               PlaceholderText="e.g. Resident Evil 5" />
+
+      <TextBlock Grid.Row="1" Classes="muted" Text="Game folder" VerticalAlignment="Center" />
+      <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+        <TextBox Name="GameFolderBox" Text="{Binding GameFolder}" />
+        <Button Grid.Column="1" Content="Browse..." Command="{Binding BrowseGameFolderCommand}" />
+      </Grid>
+
+      <TextBlock Grid.Row="2" Classes="muted" Text="Executable" VerticalAlignment="Center" />
+      <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+        <TextBox Name="ExecutableBox" Text="{Binding Executable}" PlaceholderText="e.g. re5dx9.exe" />
+        <Button Grid.Column="1" Content="Browse..." Command="{Binding BrowseExecutableCommand}" />
+      </Grid>
+
+      <TextBlock Grid.Row="3" Classes="muted" Text="Architecture" VerticalAlignment="Center" />
+      <TextBlock Grid.Row="3" Grid.Column="1" Name="ArchitectureText" Classes="muted"
+                 VerticalAlignment="Center" Text="{Binding ArchitectureText}" />
+
+      <TextBlock Grid.Row="4" Classes="muted" Text="Proxy DLL" VerticalAlignment="Center" />
+      <ComboBox Grid.Row="4" Grid.Column="1" Name="ProxyDllBox" HorizontalAlignment="Stretch"
+                ItemsSource="{Binding AvailableProxyDlls}" SelectedItem="{Binding ProxyDll}" />
+
+      <TextBlock Grid.Row="5" Classes="muted" Text="Plugin folder" VerticalAlignment="Center" />
+      <ComboBox Grid.Row="5" Grid.Column="1" Name="PluginFolderBox" Width="160"
+                ItemsSource="{Binding PluginFolders}" SelectedItem="{Binding PluginFolder}" />
+    </Grid>
+
+    <TextBlock Name="ErrorText" Classes="error" Text="{Binding ErrorMessage}"
+               TextWrapping="Wrap" IsVisible="{Binding HasError}" />
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Name="CancelButton" Content="Cancel" IsCancel="True" IsDefault="True" />
+      <Button Name="AddButton" Content="Add game" />
+    </StackPanel>
+  </StackPanel>
+</Window>

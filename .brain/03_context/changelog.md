@@ -30,6 +30,8 @@ updated: 2026-12-28
 - Optional `Game` and `Executable` signature fields in `rescript.yaml` and `mod.json`, with
   unsigned warning, red mismatch confirmation (`Import anyway`), `ConflictAnalyzer` warning,
   inspector dropdown/input, and CLI `init --game/--executable` + `pack --bind-game`.
+- **Folders → Add game...** (`AddGameWindow`) to register custom game profiles from the UI with
+  automatic PE architecture detection and an official Ultimate ASI Loader `ProxyDll` dropdown.
 - Root `Icon.ico` applied to the executable and all application windows.
 
 Phase 2: named mod sets with a built-in Vanilla, switched in one transaction, and the `remod.json`

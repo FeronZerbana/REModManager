@@ -1,3 +1,6 @@
+using REModManager.App.ViewModels;
+using REModManager.Infrastructure.Games;
+
 namespace REModManager.App.Services;
 
 public enum DialogChoice
@@ -20,6 +23,8 @@ public interface IDialogs
     Task<DialogChoice> ChooseAsync(string title, string message, string primaryLabel, string secondaryLabel, string? destructiveLabel = null);
 
     Task<bool> EditConfigAsync(string title, string filePath);
+
+    Task<AddGameResult?> AddGameAsync(IPeInspector inspector, IReadOnlyCollection<string> existingIds);
 
     /// <returns>The typed text, or null when cancelled.</returns>
     Task<string?> PromptAsync(string title, string message, string confirmLabel);

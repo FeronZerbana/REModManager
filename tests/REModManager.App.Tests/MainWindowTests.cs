@@ -65,7 +65,12 @@ internal sealed class FakeDialogs : IDialogs
         return Task.FromResult(Choice);
     }
 
+    public AddGameResult? NewGame { get; set; }
+
     public Task<bool> EditConfigAsync(string title, string filePath) => Task.FromResult(false);
+
+    public Task<AddGameResult?> AddGameAsync(IPeInspector inspector, IReadOnlyCollection<string> existingIds) =>
+        Task.FromResult(NewGame);
 
     public Task<string?> PromptAsync(string title, string message, string confirmLabel) => Task.FromResult(Name);
 

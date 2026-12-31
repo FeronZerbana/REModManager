@@ -38,6 +38,11 @@ Built-in profiles:
 
 An invalid profile is reported in the status bar and skipped.
 
+Users can also add games directly from the interface via **Folders → Add game...**
+(`AddGameWindow`), which detects the executable architecture (`X86` or `X64`), limits the `ProxyDll`
+dropdown to the official names published by `ThirteenAG/Ultimate-ASI-Loader` (`SupportedProxyDlls`),
+and saves the resulting JSON into `<data folder>/profiles/<id>.json`.
+
 ## Finding the folder
 
 The saved path wins. Otherwise: Steam root from the registry (or `~/.steam`), every library in

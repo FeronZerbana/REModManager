@@ -48,6 +48,7 @@
           <Button Content="Folders">
             <Button.Flyout>
               <MenuFlyout>
+                <MenuItem Header="Add game..." Command="{Binding AddGameCommand}" />
                 <MenuItem Header="Change game folder..." Command="{Binding BrowseGameFolderCommand}" />
                 <MenuItem Header="Open game folder" Command="{Binding OpenGameFolderCommand}" />
                 <MenuItem Header="Open manager data folder" Command="{Binding OpenDataFolderCommand}" />
