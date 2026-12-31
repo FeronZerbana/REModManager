@@ -53,8 +53,11 @@
           </ComboBox>
 
           <TextBlock Grid.Row="4" Classes="muted" Text="Executable" VerticalAlignment="Center" />
-          <TextBox Grid.Row="4" Grid.Column="1" Name="ExecutableBox" Text="{Binding Executable}"
-                   PlaceholderText="Optional, e.g. BH6.exe" />
+          <Grid Grid.Row="4" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+            <TextBox Name="ExecutableBox" Text="{Binding Executable}" PlaceholderText="Optional, e.g. BH6.exe" />
+            <Button Grid.Column="1" Name="BrowseExecutableButton" Content="Browse..."
+                    Command="{Binding BrowseExecutableCommand}" />
+          </Grid>
 
           <TextBlock Grid.Row="5" Classes="muted" Text="PreviewImage" VerticalAlignment="Center" />
           <Grid Grid.Row="5" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6">

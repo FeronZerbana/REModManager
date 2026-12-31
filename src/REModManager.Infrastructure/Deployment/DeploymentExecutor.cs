@@ -125,14 +125,18 @@ public sealed class DeploymentExecutor(DataPaths paths, ModLibrary library)
                 _ => null,
             })
             .OfType<string>();
-        var root = FileSystem.Resolve(gamePath, profile.PluginFolder);
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(FileSystem.Resolve(gamePath, profile.PluginFolder)));
         foreach (var path in emptied)
         {
-            var folder = Path.GetDirectoryName(FileSystem.Resolve(gamePath, path));
-            while (folder is not null && folder.Length > root.Length && folder.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+            var resolved = Path.GetFullPath(FileSystem.Resolve(gamePath, path));
+            var folder = Path.GetDirectoryName(resolved);
+            while (folder is not null)
             {
-                FileSystem.DeleteIfEmpty(folder);
-                folder = Path.GetDirectoryName(folder);
+                var trimmed = Path.TrimEndingDirectorySeparator(folder);
+                if (trimmed.Length <= root.Length || !trimmed.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                    break;
+                FileSystem.DeleteIfEmpty(trimmed);
+                folder = Path.GetDirectoryName(trimmed);
             }
         }
     }

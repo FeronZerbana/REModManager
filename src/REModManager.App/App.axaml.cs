@@ -25,9 +25,24 @@ public partial class App : Application
             {
                 var profiles = new GameProfileStore(DataPaths).Load().Profiles;
                 var inspector = new RescriptInspectorWindow();
-                var inspectorViewModel = new RescriptInspectorViewModel(rescriptPath, new WindowDialogs(inspector), profiles);
+                var dialogs = new WindowDialogs(inspector);
+                var inspectorViewModel = new RescriptInspectorViewModel(rescriptPath, dialogs, profiles);
+                var allowClose = false;
                 inspector.DataContext = inspectorViewModel;
                 inspector.Opened += (_, _) => inspectorViewModel.Load();
+                inspector.Closing += async (_, e) =>
+                {
+                    if (allowClose || !inspectorViewModel.HasUnsavedChanges) return;
+                    e.Cancel = true;
+                    if (!await dialogs.ConfirmAsync(
+                        "Unsaved changes",
+                        "You have unsaved changes. Close without saving?",
+                        "Discard",
+                        isDestructive: true))
+                        return;
+                    allowClose = true;
+                    inspector.Close();
+                };
                 inspector.Closed += (_, _) => inspectorViewModel.Dispose();
                 desktop.MainWindow = inspector;
             }

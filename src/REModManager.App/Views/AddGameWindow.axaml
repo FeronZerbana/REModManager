@@ -3,12 +3,12 @@
         xmlns:vm="using:REModManager.App.ViewModels"
         x:Class="REModManager.App.Views.AddGameWindow"
         x:DataType="vm:AddGameViewModel"
-        Title="Add game"
+        Title="{Binding WindowTitle}"
         Icon="avares://REModManager/Assets/Icon.ico"
         Width="520" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner">
   <StackPanel Margin="16" Spacing="12">
-    <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="10">
+    <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="10">
       <TextBlock Grid.Row="0" Classes="muted" Text="Name" VerticalAlignment="Center" />
       <TextBox Grid.Row="0" Grid.Column="1" Name="GameNameBox" Text="{Binding Name}"
                PlaceholderText="e.g. Resident Evil 5" />
@@ -36,6 +36,10 @@
       <TextBlock Grid.Row="5" Classes="muted" Text="Plugin folder" VerticalAlignment="Center" />
       <ComboBox Grid.Row="5" Grid.Column="1" Name="PluginFolderBox" Width="160"
                 ItemsSource="{Binding PluginFolders}" SelectedItem="{Binding PluginFolder}" />
+
+      <TextBlock Grid.Row="6" Classes="muted" Text="Steam AppID" VerticalAlignment="Center" />
+      <TextBox Grid.Row="6" Grid.Column="1" Name="SteamAppIdBox" Text="{Binding SteamAppId}"
+               PlaceholderText="Optional, e.g. 21690" />
     </Grid>
 
     <TextBlock Name="ErrorText" Classes="error" Text="{Binding ErrorMessage}"
@@ -43,7 +47,7 @@
 
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
       <Button Name="CancelButton" Content="Cancel" IsCancel="True" IsDefault="True" />
-      <Button Name="AddButton" Content="Add game" />
+      <Button Name="AddButton" Content="{Binding ConfirmLabel}" />
     </StackPanel>
   </StackPanel>
 </Window>

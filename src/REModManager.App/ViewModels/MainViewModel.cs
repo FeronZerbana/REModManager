@@ -25,7 +25,10 @@ public sealed partial class MainViewModel(AppServices services, IDialogs dialogs
     public ObservableCollection<Conflict> GameConflicts { get; } = [];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanManageSelectedGame))]
     public partial GameProfile? SelectedGame { get; set; }
+
+    public bool CanManageSelectedGame => SelectedGame is { } game && !services.Profiles.IsBuiltIn(game.Id);
 
     [ObservableProperty]
     public partial ModItemViewModel? SelectedMod { get; set; }

@@ -1,3 +1,4 @@
+using REModManager.Core.Games;
 using REModManager.Infrastructure;
 using REModManager.Infrastructure.Deployment;
 using REModManager.Infrastructure.Games;
@@ -14,6 +15,7 @@ public sealed record AppServices(
     GameProfileStore Profiles,
     SteamLocator Steam,
     IPeInspector Inspector,
+    IGameProcessProbe Processes,
     ModManager Manager,
     LoaderService Loader,
     OverviewBuilder Overviews,
@@ -33,6 +35,7 @@ public sealed record AppServices(
             new GameProfileStore(paths),
             steam ?? new SteamLocator(),
             inspector,
+            processes,
             manager,
             loader,
             new OverviewBuilder(manager, library, loader),

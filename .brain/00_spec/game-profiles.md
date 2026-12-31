@@ -38,10 +38,11 @@ Built-in profiles:
 
 An invalid profile is reported in the status bar and skipped.
 
-Users can also add games directly from the interface via **Folders → Add game...**
-(`AddGameWindow`), which detects the executable architecture (`X86` or `X64`), limits the `ProxyDll`
-dropdown to the official names published by `ThirteenAG/Ultimate-ASI-Loader` (`SupportedProxyDlls`),
-and saves the resulting JSON into `<data folder>/profiles/<id>.json`.
+Users can also add, edit and remove custom games directly from the interface via **Folders →
+Add game... / Edit game... / Remove game...** (`AddGameWindow`), which detects the executable
+architecture (`X86` or `X64`), limits the `ProxyDll` dropdown to the official names published by
+`ThirteenAG/Ultimate-ASI-Loader` (`SupportedProxyDlls`), accepts an optional `SteamAppId`, and
+manages `<data folder>/profiles/<id>.json`. Built-in profiles cannot be removed from the UI.
 
 ## Finding the folder
 

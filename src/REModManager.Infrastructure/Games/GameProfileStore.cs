@@ -40,6 +40,18 @@ public sealed class GameProfileStore(DataPaths paths)
         JsonFile.Write(Path.Combine(paths.Profiles, profile.Id + ".json"), profile);
     }
 
+    public bool IsBuiltIn(string id) =>
+        typeof(GameProfileStore).Assembly.GetManifestResourceInfo($"Profiles.{id}.json") is not null;
+
+    public void Delete(string id)
+    {
+        if (IsBuiltIn(id))
+            throw new ModManagerException($"Built-in game profile \"{id}\" cannot be removed.");
+
+        var file = Path.Combine(paths.Profiles, id + ".json");
+        if (File.Exists(file)) File.Delete(file);
+    }
+
     private static IEnumerable<GameProfile> BuiltIn()
     {
         var assembly = typeof(GameProfileStore).Assembly;

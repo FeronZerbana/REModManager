@@ -30,8 +30,13 @@ updated: 2026-12-28
 - Optional `Game` and `Executable` signature fields in `rescript.yaml` and `mod.json`, with
   unsigned warning, red mismatch confirmation (`Import anyway`), `ConflictAnalyzer` warning,
   inspector dropdown/input, and CLI `init --game/--executable` + `pack --bind-game`.
-- **Folders → Add game...** (`AddGameWindow`) to register custom game profiles from the UI with
-  automatic PE architecture detection and an official Ultimate ASI Loader `ProxyDll` dropdown.
+- **Folders → Add game... / Edit game... / Remove game...** (`AddGameWindow`) to manage custom
+  game profiles from the UI with automatic PE architecture detection, optional `SteamAppId`, and
+  an official Ultimate ASI Loader `ProxyDll` dropdown.
+- `RescriptInspectorWindow` unsaved-changes confirmation on close and **Browse...** picker for
+  `Executable`.
+- `Launch` now detects if the game is already running via `GameProcessProbe.IsRunning`.
+- Fixed `DeploymentExecutor.RemoveEmptyFolders` path normalization for forward-slash game paths.
 - Root `Icon.ico` applied to the executable and all application windows.
 
 Phase 2: named mod sets with a built-in Vanilla, switched in one transaction, and the `remod.json`

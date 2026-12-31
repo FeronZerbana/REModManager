@@ -152,6 +152,20 @@ public sealed partial class RescriptInspectorViewModel : ObservableObject, IDisp
     }
 
     [RelayCommand]
+    private async Task BrowseExecutableAsync()
+    {
+        var startFolder = Directory.Exists(Path.GetDirectoryName(PackagePath))
+            ? Path.GetDirectoryName(PackagePath)!
+            : string.Empty;
+        var picked = await _dialogs.PickFileAsync("Select target game executable", startFolder, "*.exe");
+        if (picked is null) return;
+
+        Executable = Path.GetFileName(picked);
+        HasUnsavedChanges = true;
+        Report($"Selected target executable: {Executable} (unsaved).", isError: false);
+    }
+
+    [RelayCommand]
     private Task BrowsePreviewImageAsync() => BrowseAssetAsync("Select preview image", "*.png", relative =>
     {
         PreviewImage = relative;

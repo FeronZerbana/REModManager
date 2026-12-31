@@ -16,14 +16,38 @@ public sealed partial class AddGameViewModel : ObservableObject
     private readonly IDialogs _dialogs;
     private readonly IPeInspector _inspector;
     private readonly HashSet<string> _existingIds;
+    private readonly string? _editingId;
 
-    public AddGameViewModel(IDialogs dialogs, IPeInspector inspector, IReadOnlyCollection<string> existingIds)
+    public AddGameViewModel(
+        IDialogs dialogs,
+        IPeInspector inspector,
+        IReadOnlyCollection<string> existingIds,
+        GameProfile? existingProfile = null,
+        string? existingGamePath = null)
     {
         _dialogs = dialogs;
         _inspector = inspector;
         _existingIds = new HashSet<string>(existingIds, StringComparer.OrdinalIgnoreCase);
-        UpdateProxyList(BinaryArchitecture.X86);
+        _editingId = existingProfile?.Id;
+        UpdateProxyList(existingProfile?.Architecture ?? BinaryArchitecture.X86);
+
+        if (existingProfile is not null)
+        {
+            Name = existingProfile.Name;
+            GameFolder = existingGamePath ?? string.Empty;
+            Executable = existingProfile.Executable;
+            ProxyDll = existingProfile.ProxyDll;
+            PluginFolder = existingProfile.PluginFolder;
+            SteamAppId = existingProfile.SteamAppId?.ToString() ?? string.Empty;
+            DetectArchitecture();
+        }
     }
+
+    public bool IsEditing => _editingId is not null;
+
+    public string WindowTitle => IsEditing ? "Edit game" : "Add game";
+
+    public string ConfirmLabel => IsEditing ? "Save" : "Add game";
 
     public IReadOnlyList<string> PluginFolders { get; } = ["scripts", "plugins"];
 
@@ -43,6 +67,9 @@ public sealed partial class AddGameViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string PluginFolder { get; set; } = "scripts";
+
+    [ObservableProperty]
+    public partial string SteamAppId { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial BinaryArchitecture Architecture { get; private set; } = BinaryArchitecture.Unknown;
@@ -127,14 +154,24 @@ public sealed partial class AddGameViewModel : ObservableObject
             if (!SupportedProxyDlls.IsSupported(Architecture, ProxyDll))
                 throw new ModManagerException($"{ProxyDll} is not supported by Ultimate ASI Loader for {Architecture}.");
 
+            int? steamAppId = null;
+            var rawAppId = SteamAppId.Trim();
+            if (rawAppId.Length > 0)
+            {
+                if (!int.TryParse(rawAppId, out var parsed) || parsed <= 0)
+                    throw new ModManagerException("Steam AppID must be a positive number.");
+                steamAppId = parsed;
+            }
+
             var profile = new GameProfile
             {
-                Id = UniqueId(name),
+                Id = _editingId ?? UniqueId(name),
                 Name = name,
                 Executable = exeName,
                 Architecture = Architecture,
                 ProxyDll = ProxyDll,
                 PluginFolder = PluginFolder,
+                SteamAppId = steamAppId,
             };
             profile.Validate();
             return new AddGameResult(profile, Path.GetFullPath(folder));

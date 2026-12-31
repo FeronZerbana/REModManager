@@ -49,6 +49,9 @@
             <Button.Flyout>
               <MenuFlyout>
                 <MenuItem Header="Add game..." Command="{Binding AddGameCommand}" />
+                <MenuItem Header="Edit game..." Command="{Binding EditGameCommand}" IsEnabled="{Binding CanManageSelectedGame}" />
+                <MenuItem Header="Remove game..." Command="{Binding RemoveGameCommand}" IsEnabled="{Binding CanManageSelectedGame}" />
+                <Separator />
                 <MenuItem Header="Change game folder..." Command="{Binding BrowseGameFolderCommand}" />
                 <MenuItem Header="Open game folder" Command="{Binding OpenGameFolderCommand}" />
                 <MenuItem Header="Open manager data folder" Command="{Binding OpenDataFolderCommand}" />

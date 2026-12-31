@@ -59,6 +59,30 @@ public sealed class AddGameTests : IDisposable
         Assert.Equal("my-x64-game", mainVm.SelectedGame?.Id);
         Assert.True(File.Exists(Path.Combine(paths.Profiles, "my-x64-game.json")));
         Assert.True(mainVm.NeedsPreparation);
+        Assert.True(mainVm.CanManageSelectedGame);
+
+        // Edit custom game (including SteamAppId) and preserve id.
+        var editVm = new AddGameViewModel(_dialogs, new PeInspector(), ["resident-evil-6", "my-x64-game"], result.Profile, gameDir);
+        Assert.True(editVm.IsEditing);
+        editVm.SteamAppId = "21690";
+        editVm.ProxyDll = "version.dll";
+        var edited = editVm.TryBuildResult();
+        Assert.NotNull(edited);
+        Assert.Equal("my-x64-game", edited.Profile.Id);
+        Assert.Equal(21690, edited.Profile.SteamAppId);
+        Assert.Equal("version.dll", edited.Profile.ProxyDll);
+
+        _dialogs.NewGame = edited;
+        await mainVm.EditGameCommand.ExecuteAsync(null);
+        while (mainVm.IsBusy) await Task.Delay(10, TestContext.Current.CancellationToken);
+        Assert.Equal("version.dll", mainVm.SelectedGame?.ProxyDll);
+
+        // Remove custom game.
+        _dialogs.Confirm = true;
+        await mainVm.RemoveGameCommand.ExecuteAsync(null);
+        while (mainVm.IsBusy) await Task.Delay(10, TestContext.Current.CancellationToken);
+        Assert.False(File.Exists(Path.Combine(paths.Profiles, "my-x64-game.json")));
+        Assert.DoesNotContain(mainVm.Games, game => game.Id == "my-x64-game");
 
         window.Close();
     }

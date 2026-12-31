@@ -15,20 +15,63 @@ public sealed partial class MainViewModel
         var result = await dialogs.AddGameAsync(services.Inspector, existingIds);
         if (result is null) return;
 
+        await SaveGameAsync(result, $"Added game \"{result.Profile.Name}\" ({result.Profile.ProxyDll}).");
+    }
+
+    [RelayCommand]
+    private async Task EditGameAsync()
+    {
+        if (SelectedGame is not { } current || services.Profiles.IsBuiltIn(current.Id)) return;
+        var existingIds = Games.Select(game => game.Id).ToList();
+        var result = await dialogs.AddGameAsync(services.Inspector, existingIds, current, GamePath);
+        if (result is null) return;
+
+        await SaveGameAsync(result, $"Updated game \"{result.Profile.Name}\" ({result.Profile.ProxyDll}).");
+    }
+
+    [RelayCommand]
+    private async Task RemoveGameAsync()
+    {
+        if (SelectedGame is not { } current || services.Profiles.IsBuiltIn(current.Id)) return;
+        var confirmed = await dialogs.ConfirmAsync(
+            "Remove game",
+            $"Remove \"{current.Name}\" from the game list? Your mod library and backups on disk are kept.",
+            "Remove",
+            isDestructive: true);
+        if (!confirmed) return;
+
         await RunAsync(async () =>
         {
-            services.Profiles.Save(result.Profile);
-            RememberPath(result.Profile, result.GamePath);
+            services.Profiles.Delete(current.Id);
+            var paths = new Dictionary<string, string>(_settings.GamePaths);
+            paths.Remove(current.Id);
+            SaveSettings(_settings with { GamePaths = paths });
 
             var loaded = services.Profiles.Load();
             Games.Clear();
             foreach (var profile in loaded.Profiles) Games.Add(profile);
-            SelectedGame = Games.FirstOrDefault(game => game.Id == result.Profile.Id);
-            GamePath = result.GamePath;
-            Report($"Added game \"{result.Profile.Name}\" ({result.Profile.ProxyDll}).", isError: false);
+            SelectedGame = Games.FirstOrDefault();
+            GamePath = SelectedGame is { } next
+                ? _settings.GamePaths.GetValueOrDefault(next.Id) ?? services.Steam.Find(next) ?? string.Empty
+                : string.Empty;
+            Report($"Removed game \"{current.Name}\".", isError: false);
             await RefreshAsync();
         });
     }
+
+    private Task SaveGameAsync(AddGameResult result, string message) => RunAsync(async () =>
+    {
+        services.Profiles.Save(result.Profile);
+        RememberPath(result.Profile, result.GamePath);
+
+        var loaded = services.Profiles.Load();
+        Games.Clear();
+        foreach (var profile in loaded.Profiles) Games.Add(profile);
+        SelectedGame = Games.FirstOrDefault(game => game.Id == result.Profile.Id);
+        GamePath = result.GamePath;
+        Report(message, isError: false);
+        await RefreshAsync();
+    });
 
     [RelayCommand]
     private Task BrowseGameFolderAsync() => RunAsync(async () =>
@@ -59,6 +102,12 @@ public sealed partial class MainViewModel
     private void LaunchGame()
     {
         if (SelectedGame is not { } game || !HasGame) return;
+        if (services.Processes.IsRunning(game))
+        {
+            Report($"{game.Name} is already running.", isError: false);
+            return;
+        }
+
         var exePath = Path.Combine(GamePath, game.Executable);
         if (!File.Exists(exePath))
         {
