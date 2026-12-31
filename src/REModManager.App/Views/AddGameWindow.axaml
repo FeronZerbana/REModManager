@@ -10,8 +10,7 @@
   <StackPanel Margin="16" Spacing="12">
     <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="10">
       <TextBlock Grid.Row="0" Classes="muted" Text="Name" VerticalAlignment="Center" />
-      <TextBox Grid.Row="0" Grid.Column="1" Name="GameNameBox" Text="{Binding Name}"
-               PlaceholderText="e.g. Resident Evil 5" />
+      <TextBox Grid.Row="0" Grid.Column="1" Name="GameNameBox" Text="{Binding Name}" />
 
       <TextBlock Grid.Row="1" Classes="muted" Text="Game folder" VerticalAlignment="Center" />
       <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6">
@@ -21,7 +20,7 @@
 
       <TextBlock Grid.Row="2" Classes="muted" Text="Executable" VerticalAlignment="Center" />
       <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6">
-        <TextBox Name="ExecutableBox" Text="{Binding Executable}" PlaceholderText="e.g. re5dx9.exe" />
+        <TextBox Name="ExecutableBox" Text="{Binding Executable}" />
         <Button Grid.Column="1" Content="Browse..." Command="{Binding BrowseExecutableCommand}" />
       </Grid>
 
@@ -38,8 +37,7 @@
                 ItemsSource="{Binding PluginFolders}" SelectedItem="{Binding PluginFolder}" />
 
       <TextBlock Grid.Row="6" Classes="muted" Text="Steam AppID" VerticalAlignment="Center" />
-      <TextBox Grid.Row="6" Grid.Column="1" Name="SteamAppIdBox" Text="{Binding SteamAppId}"
-               PlaceholderText="Optional, e.g. 21690" />
+      <TextBox Grid.Row="6" Grid.Column="1" Name="SteamAppIdBox" Text="{Binding SteamAppId}" />
     </Grid>
 
     <TextBlock Name="ErrorText" Classes="error" Text="{Binding ErrorMessage}"

@@ -78,6 +78,63 @@ public sealed partial class MainViewModel
             await ChangeAsync((game, path) => services.Manager.DeleteSet(game, path, set.Name), $"Set \"{set.Name}\" deleted.");
     }
 
+    [RelayCommand]
+    private async Task ExportSetAsync()
+    {
+        if (SelectedSet is not { } set || !CanEditSet || SelectedGame is not { } game) return;
+        var suggested = string.Concat(set.Name.Select(ch => Path.GetInvalidFileNameChars().Contains(ch) ? '_' : ch));
+        var destination = await dialogs.SaveFileAsync("Export set", $"{suggested}.json", "json", "JSON files");
+        if (destination is null) return;
+
+        await RunAsync(async () =>
+        {
+            var path = GamePath;
+            await Task.Run(() => services.Manager.ExportSet(game, path, set.Name, destination));
+            Report($"Set \"{set.Name}\" exported to {destination}.", isError: false);
+        });
+    }
+
+    [RelayCommand]
+    private async Task ImportSetAsync()
+    {
+        if (SelectedGame is not { } game || !HasGame) return;
+        var source = await dialogs.PickFileAsync("Import set", string.Empty, "*.json");
+        if (source is null) return;
+
+        await RunAsync(async () =>
+        {
+            var export = services.Manager.ReadSetExport(source);
+            if (!string.IsNullOrWhiteSpace(export.GameId)
+                && !export.GameId.Equals(game.Id, StringComparison.OrdinalIgnoreCase))
+            {
+                var confirmed = await dialogs.ConfirmAsync(
+                    "Different game",
+                    $"This set was exported for \"{export.GameId}\", not \"{game.Name}\". Import \"{export.Name}\" anyway?",
+                    "Import",
+                    isDestructive: true);
+                if (!confirmed) return;
+            }
+
+            var replaceExisting = Sets.Any(set => set.Name.Equals(export.Name, StringComparison.OrdinalIgnoreCase));
+            if (replaceExisting)
+            {
+                var confirmed = await dialogs.ConfirmAsync(
+                    "Replace set",
+                    $"A set named \"{export.Name}\" already exists. Replace it?",
+                    "Replace");
+                if (!confirmed) return;
+            }
+
+            var path = GamePath;
+            var (importedName, missingCount) = await Task.Run(() =>
+                services.Manager.ImportSet(game, path, export, replaceExisting));
+            await RefreshAsync();
+            SelectedSet = Sets.FirstOrDefault(set => set.Name == importedName);
+            var suffix = missingCount > 0 ? $" ({missingCount} mod(s) not installed)." : ".";
+            Report($"Set \"{importedName}\" imported{suffix}", isError: false);
+        });
+    }
+
     /// <summary>Keeps the chosen set across refreshes, so it can be updated after changing mods.</summary>
     private void ShowSets(IReadOnlyList<SetView> sets, string? selected)
     {

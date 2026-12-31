@@ -18,6 +18,8 @@ public sealed partial class MainViewModel(AppServices services, IDialogs dialogs
 
     public ObservableCollection<GameProfile> Games { get; } = [];
 
+    public ObservableCollection<GameSelectorItem> GameSelectorItems { get; } = [];
+
     public ObservableCollection<ModItemViewModel> Mods { get; } = [];
 
     public ObservableCollection<ModItemViewModel> FilteredMods { get; } = [];
@@ -29,6 +31,9 @@ public sealed partial class MainViewModel(AppServices services, IDialogs dialogs
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanManageSelectedGame))]
     public partial GameProfile? SelectedGame { get; set; }
+
+    [ObservableProperty]
+    public partial GameSelectorItem? SelectedGameItem { get; set; }
 
     public bool CanManageSelectedGame => SelectedGame is { } game && !services.Profiles.IsBuiltIn(game.Id);
 
@@ -91,13 +96,30 @@ public sealed partial class MainViewModel(AppServices services, IDialogs dialogs
             return Task.CompletedTask;
         });
         var loaded = services.Profiles.Load();
-        foreach (var profile in loaded.Profiles) Games.Add(profile);
+        RebuildGameList(loaded.Profiles);
         if (loaded.Errors.Count > 0) Report(string.Join(" ", loaded.Errors), isError: true);
         SelectedGame = Games.FirstOrDefault(game => game.Id == _settings.SelectedGameId) ?? Games.FirstOrDefault();
     }
 
+    private void RebuildGameList(IReadOnlyList<GameProfile> profiles)
+    {
+        var (ordered, items) = GameSelectorItem.BuildList(profiles, services.Profiles.IsBuiltIn);
+        Games.Clear();
+        foreach (var profile in ordered) Games.Add(profile);
+        GameSelectorItems.Clear();
+        foreach (var item in items) GameSelectorItems.Add(item);
+    }
+
+    partial void OnSelectedGameItemChanged(GameSelectorItem? value)
+    {
+        if (value?.Profile is { } profile && profile != SelectedGame)
+            SelectedGame = profile;
+    }
+
     async partial void OnSelectedGameChanged(GameProfile? value)
     {
+        var matchingItem = value is null ? null : GameSelectorItems.FirstOrDefault(item => item.Profile?.Id == value.Id);
+        if (SelectedGameItem != matchingItem) SelectedGameItem = matchingItem;
         if (value is null) return;
         await RunAsync(async () =>
         {

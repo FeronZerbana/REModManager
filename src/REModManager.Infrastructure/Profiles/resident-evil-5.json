@@ -1,0 +1,9 @@
+{
+  "id": "resident-evil-5",
+  "name": "Resident Evil 5",
+  "executable": "re5dx9.exe",
+  "architecture": "X86",
+  "proxyDll": "dinput8.dll",
+  "pluginFolder": "scripts",
+  "steamAppId": 21690
+}

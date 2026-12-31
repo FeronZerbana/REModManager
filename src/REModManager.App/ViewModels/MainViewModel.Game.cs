@@ -48,8 +48,7 @@ public sealed partial class MainViewModel
             SaveSettings(_settings with { GamePaths = paths });
 
             var loaded = services.Profiles.Load();
-            Games.Clear();
-            foreach (var profile in loaded.Profiles) Games.Add(profile);
+            RebuildGameList(loaded.Profiles);
             SelectedGame = Games.FirstOrDefault();
             GamePath = SelectedGame is { } next
                 ? _settings.GamePaths.GetValueOrDefault(next.Id) ?? services.Steam.Find(next) ?? string.Empty
@@ -65,8 +64,7 @@ public sealed partial class MainViewModel
         RememberPath(result.Profile, result.GamePath);
 
         var loaded = services.Profiles.Load();
-        Games.Clear();
-        foreach (var profile in loaded.Profiles) Games.Add(profile);
+        RebuildGameList(loaded.Profiles);
         SelectedGame = Games.FirstOrDefault(game => game.Id == result.Profile.Id);
         GamePath = result.GamePath;
         Report(message, isError: false);

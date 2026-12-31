@@ -5,6 +5,8 @@ using REModManager.App.ViewModels;
 using REModManager.App.Views;
 using REModManager.Core.Mods;
 using REModManager.Core.Tests;
+using REModManager.Infrastructure.Games;
+using REModManager.Infrastructure.Storage;
 using REModManager.Rescript;
 
 namespace REModManager.App.Tests;
@@ -111,5 +113,22 @@ public sealed class RescriptInspectorTests : IDisposable
         Assert.Contains("extra.png", RescriptPackage.ListEntries(package));
 
         window.Close();
+    }
+
+    [Fact]
+    public void InspectorGameOptionsIncludeAllBuiltInMtFrameworkGames()
+    {
+        var package = BuildPackage();
+        var profiles = new GameProfileStore(new DataPaths(Path.Combine(_root, "data"))).Load().Profiles;
+        using var viewModel = new RescriptInspectorViewModel(package, _dialogs, profiles);
+
+        // "(None)" + 6 built-in Resident Evil MT Framework titles
+        Assert.Equal(7, viewModel.GameOptions.Count);
+        Assert.Contains(viewModel.GameOptions, option => option.Id == "resident-evil-0-hd-remaster");
+        Assert.Contains(viewModel.GameOptions, option => option.Id == "resident-evil-5");
+        Assert.Contains(viewModel.GameOptions, option => option.Id == "resident-evil-6");
+        Assert.Contains(viewModel.GameOptions, option => option.Id == "resident-evil-hd-remaster");
+        Assert.Contains(viewModel.GameOptions, option => option.Id == "resident-evil-revelations");
+        Assert.Contains(viewModel.GameOptions, option => option.Id == "resident-evil-revelations-2");
     }
 }

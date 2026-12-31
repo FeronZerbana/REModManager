@@ -52,11 +52,18 @@ public sealed class AddGameTests : IDisposable
         await mainVm.InitializeAsync();
         while (mainVm.IsBusy) await Task.Delay(10, TestContext.Current.CancellationToken);
 
+        Assert.Equal(6, mainVm.GameSelectorItems.Count);
+        Assert.DoesNotContain(mainVm.GameSelectorItems, item => item.IsSeparator);
+
         _dialogs.NewGame = result;
         await mainVm.AddGameCommand.ExecuteAsync(null);
         while (mainVm.IsBusy) await Task.Delay(10, TestContext.Current.CancellationToken);
 
         Assert.Equal("my-x64-game", mainVm.SelectedGame?.Id);
+        Assert.Equal("my-x64-game", mainVm.SelectedGameItem?.Profile?.Id);
+        Assert.Equal(8, mainVm.GameSelectorItems.Count);
+        Assert.True(mainVm.GameSelectorItems[6].IsSeparator);
+        Assert.Equal("my-x64-game", mainVm.GameSelectorItems[7].Profile?.Id);
         Assert.True(File.Exists(Path.Combine(paths.Profiles, "my-x64-game.json")));
         Assert.True(mainVm.NeedsPreparation);
         Assert.True(mainVm.CanManageSelectedGame);
@@ -83,6 +90,8 @@ public sealed class AddGameTests : IDisposable
         while (mainVm.IsBusy) await Task.Delay(10, TestContext.Current.CancellationToken);
         Assert.False(File.Exists(Path.Combine(paths.Profiles, "my-x64-game.json")));
         Assert.DoesNotContain(mainVm.Games, game => game.Id == "my-x64-game");
+        Assert.Equal(6, mainVm.GameSelectorItems.Count);
+        Assert.DoesNotContain(mainVm.GameSelectorItems, item => item.IsSeparator);
 
         window.Close();
     }

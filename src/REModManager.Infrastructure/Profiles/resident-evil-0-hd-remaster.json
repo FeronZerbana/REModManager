@@ -1,0 +1,9 @@
+{
+  "id": "resident-evil-0-hd-remaster",
+  "name": "Resident Evil 0 HD Remaster",
+  "executable": "re0hd.exe",
+  "architecture": "X86",
+  "proxyDll": "dinput8.dll",
+  "pluginFolder": "scripts",
+  "steamAppId": 339340
+}

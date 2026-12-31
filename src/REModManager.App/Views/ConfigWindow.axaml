@@ -3,12 +3,9 @@
         xmlns:views="using:REModManager.App.Views"
         x:Class="REModManager.App.Views.ConfigWindow"
         Icon="avares://REModManager/Assets/Icon.ico"
-        Width="520" Height="540" MinWidth="420" MinHeight="320"
+        Width="560" Height="560" MinWidth="440" MinHeight="340"
         WindowStartupLocation="CenterOwner">
   <DockPanel Margin="16">
-    <TextBlock DockPanel.Dock="Top" Name="HeaderText" Classes="muted" TextWrapping="Wrap" Margin="0,0,0,8"
-               Text="Toggle boolean settings below. Non-boolean settings can be edited in an external editor." />
-
     <TextBox DockPanel.Dock="Top" Name="FilterBox" Margin="0,0,0,10" PlaceholderText="Filter settings..." />
 
     <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" Spacing="8">
@@ -29,11 +26,25 @@
                 <StackPanel Margin="0,0,0,10" Spacing="4">
                   <TextBlock Classes="heading" Text="{Binding Header}" />
                   <ItemsControl ItemsSource="{Binding Entries}">
-                    <ItemsControl.ItemTemplate>
+                    <ItemsControl.DataTemplates>
                       <DataTemplate x:DataType="views:ConfigBooleanItem">
-                        <CheckBox Content="{Binding Key}" IsChecked="{Binding Value}" Margin="4,1" />
+                        <CheckBox Content="{Binding Key}" IsChecked="{Binding Value}" Margin="4,2" />
                       </DataTemplate>
-                    </ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="views:ConfigNumberItem">
+                        <Grid ColumnDefinitions="*,140" ColumnSpacing="8" Margin="4,2">
+                          <TextBlock Text="{Binding Key}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                          <TextBox Grid.Column="1" Text="{Binding Value}" TextAlignment="Right"
+                                   AutomationProperties.Name="{Binding Key}" />
+                        </Grid>
+                      </DataTemplate>
+                      <DataTemplate x:DataType="views:ConfigTextItem">
+                        <Grid ColumnDefinitions="*,220" ColumnSpacing="8" Margin="4,2">
+                          <TextBlock Text="{Binding Key}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                          <TextBox Grid.Column="1" Text="{Binding Value}"
+                                   AutomationProperties.Name="{Binding Key}" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.DataTemplates>
                   </ItemsControl>
                 </StackPanel>
               </DataTemplate>
@@ -41,7 +52,7 @@
           </ItemsControl>
         </ScrollViewer>
         <TextBlock Name="EmptyText" Classes="muted" IsVisible="False" TextWrapping="Wrap"
-                   Text="No boolean settings were found in this file. Use Open externally to edit other settings." />
+                   Text="No editable settings were found in this file. Use Open externally to edit it." />
       </Panel>
     </Border>
   </DockPanel>

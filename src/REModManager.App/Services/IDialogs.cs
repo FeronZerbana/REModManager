@@ -17,6 +17,8 @@ public interface IDialogs
 {
     Task<string?> PickFileAsync(string title, string startFolder, params string[] patterns);
 
+    Task<string?> SaveFileAsync(string title, string suggestedFileName, string extension, string fileTypeName);
+
     Task<string?> PickFolderAsync(string title);
 
     Task<bool> ConfirmAsync(string title, string message, string confirmLabel, bool isDestructive = false);

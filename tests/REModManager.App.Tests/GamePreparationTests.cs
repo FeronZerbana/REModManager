@@ -26,7 +26,7 @@ public sealed class GamePreparationTests : IDisposable
         if (createScripts) Directory.CreateDirectory(Path.Combine(game, "scripts"));
         File.WriteAllBytes(Path.Combine(game, "BH6.exe"), TestPe.Build());
         var paths = new DataPaths(Path.Combine(_root, "data"));
-        new SettingsStore(paths).Save(new AppSettings { GamePaths = { ["resident-evil-6"] = game } });
+        new SettingsStore(paths).Save(new AppSettings { SelectedGameId = "resident-evil-6", GamePaths = { ["resident-evil-6"] = game } });
 
         var viewModel = new MainViewModel(AppServices.Create(paths, new SteamLocator(() => [])), _dialogs);
         var window = new MainWindow { DataContext = viewModel };

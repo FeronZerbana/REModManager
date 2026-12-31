@@ -5,6 +5,9 @@ namespace REModManager.Core.State;
 /// <summary>A saved copy of the load order and of which mods are enabled.</summary>
 public sealed record ModSet(string Name, IReadOnlyList<ModStateEntry> Mods);
 
+/// <summary>Portable JSON representation of a named mod set.</summary>
+public sealed record ModSetExport(int Schema, string GameId, string Name, IReadOnlyList<ModStateEntry> Mods);
+
 public static class ModSets
 {
     /// <summary>Built in: every managed mod disabled.</summary>

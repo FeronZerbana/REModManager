@@ -1,7 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:REModManager.App.ViewModels"
-        xmlns:games="clr-namespace:REModManager.Core.Games;assembly=REModManager.Core"
         xmlns:conflicts="clr-namespace:REModManager.Core.Conflicts;assembly=REModManager.Core"
         xmlns:mods="clr-namespace:REModManager.Core.Mods;assembly=REModManager.Core"
         xmlns:infra="clr-namespace:REModManager.Infrastructure;assembly=REModManager.Infrastructure"
@@ -24,10 +23,28 @@
     <Border DockPanel.Dock="Top" Classes="panel" BorderThickness="0,0,0,1" Padding="12,8">
       <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
         <ComboBox Name="GameSelector" Width="220"
-                  ItemsSource="{Binding Games}" SelectedItem="{Binding SelectedGame}">
+                  ItemsSource="{Binding GameSelectorItems}" SelectedItem="{Binding SelectedGameItem}">
+          <ComboBox.Styles>
+            <Style Selector="ComboBoxItem" x:DataType="vm:GameSelectorItem">
+              <Setter Property="IsEnabled" Value="{Binding !IsSeparator}" />
+              <Setter Property="Focusable" Value="{Binding !IsSeparator}" />
+              <Setter Property="MinHeight" Value="0" />
+              <Setter Property="Padding" Value="0" />
+            </Style>
+          </ComboBox.Styles>
+          <ComboBox.SelectionBoxItemTemplate>
+            <DataTemplate x:DataType="vm:GameSelectorItem">
+              <TextBlock Text="{Binding DisplayName}" />
+            </DataTemplate>
+          </ComboBox.SelectionBoxItemTemplate>
           <ComboBox.ItemTemplate>
-            <DataTemplate x:DataType="games:GameProfile">
-              <TextBlock Text="{Binding Name}" />
+            <DataTemplate x:DataType="vm:GameSelectorItem">
+              <Panel>
+                <TextBlock Text="{Binding DisplayName}" IsVisible="{Binding !IsSeparator}"
+                           Padding="10,5" />
+                <Border IsVisible="{Binding IsSeparator}" Height="1" Margin="8,3"
+                        Background="{DynamicResource BorderBrush}" />
+              </Panel>
             </DataTemplate>
           </ComboBox.ItemTemplate>
         </ComboBox>
@@ -103,6 +120,9 @@
                 <MenuItem Header="Save current mods as a new set..." Command="{Binding SaveSetCommand}" />
                 <MenuItem Header="Update the selected set..." Command="{Binding UpdateSetCommand}" IsEnabled="{Binding CanEditSet}" />
                 <MenuItem Header="Delete the selected set..." Command="{Binding DeleteSetCommand}" IsEnabled="{Binding CanEditSet}" />
+                <Separator />
+                <MenuItem Header="Export selected set..." Command="{Binding ExportSetCommand}" IsEnabled="{Binding CanEditSet}" />
+                <MenuItem Header="Import set..." Command="{Binding ImportSetCommand}" />
               </MenuFlyout>
             </Button.Flyout>
           </Button>

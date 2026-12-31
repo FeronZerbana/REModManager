@@ -1,6 +1,6 @@
 ---
 tags: [moc]
-updated: 2026-12-28
+updated: 2026-12-30
 ---
 
 # REModManager knowledge map
@@ -33,6 +33,7 @@ Single source of truth for decisions, contracts and context. Every new note is l
 - [Roadmap](01_plan/roadmap.md)
 - [Phase 1 tasks](02_tasks/phase-1-tasks.md)
 - [Phase 2 tasks](02_tasks/phase-2-tasks.md)
+- [v1.0 tasks](02_tasks/v1-0-tasks.md)
 
 ## Context
 

@@ -42,7 +42,7 @@
           <TextBox Grid.Row="2" Grid.Column="1" Name="DescriptionBox" Text="{Binding Description}"
                    AcceptsReturn="True" TextWrapping="Wrap" Height="72" />
 
-          <TextBlock Grid.Row="3" Classes="muted" Text="Game (optional)" VerticalAlignment="Center" />
+          <TextBlock Grid.Row="3" Classes="muted" Text="Game" VerticalAlignment="Center" />
           <ComboBox Grid.Row="3" Grid.Column="1" Name="GameBox" HorizontalAlignment="Stretch"
                     ItemsSource="{Binding GameOptions}" SelectedItem="{Binding SelectedGameOption}">
             <ComboBox.ItemTemplate>
@@ -54,7 +54,7 @@
 
           <TextBlock Grid.Row="4" Classes="muted" Text="Executable" VerticalAlignment="Center" />
           <Grid Grid.Row="4" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6">
-            <TextBox Name="ExecutableBox" Text="{Binding Executable}" PlaceholderText="Optional, e.g. BH6.exe" />
+            <TextBox Name="ExecutableBox" Text="{Binding Executable}" />
             <Button Grid.Column="1" Name="BrowseExecutableButton" Content="Browse..."
                     Command="{Binding BrowseExecutableCommand}" />
           </Grid>

@@ -41,6 +41,8 @@ internal sealed class FakeDialogs : IDialogs
 
     public string? File { get; set; }
 
+    public string? SaveFile { get; set; }
+
     public string? LastStartFolder { get; private set; }
 
     public Task<string?> PickFileAsync(string title, string startFolder, params string[] patterns)
@@ -48,6 +50,9 @@ internal sealed class FakeDialogs : IDialogs
         LastStartFolder = startFolder;
         return Task.FromResult(File);
     }
+
+    public Task<string?> SaveFileAsync(string title, string suggestedFileName, string extension, string fileTypeName) =>
+        Task.FromResult(SaveFile);
 
     public Task<string?> PickFolderAsync(string title) => Task.FromResult<string?>(null);
 
@@ -104,7 +109,7 @@ public sealed class MainWindowTests : IDisposable
         File.WriteAllBytes(Path.Combine(game, "scripts", "Manual.asi"), [1, 2, 3]);
         var paths = new DataPaths(Path.Combine(_root, "data"));
         // Without a saved path the real Steam library would be searched.
-        new SettingsStore(paths).Save(new AppSettings { GamePaths = { ["resident-evil-6"] = game } });
+        new SettingsStore(paths).Save(new AppSettings { SelectedGameId = "resident-evil-6", GamePaths = { ["resident-evil-6"] = game } });
 
         var viewModel = new MainViewModel(AppServices.Create(paths, new SteamLocator(() => [])), _dialogs);
         var window = new MainWindow { DataContext = viewModel };

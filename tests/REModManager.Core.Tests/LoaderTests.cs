@@ -67,21 +67,32 @@ public sealed class LoaderTests : IDisposable
     }
 
     [Fact]
-    public void BuiltInProfilesIncludeResidentEvil6AndRevelations2()
+    public void BuiltInProfilesIncludeAllMtFrameworkResidentEvilGames()
     {
         var loaded = new GameProfileStore(_sandbox.Paths).Load();
         Assert.Empty(loaded.Errors);
 
-        var re6 = Assert.Single(loaded.Profiles, profile => profile.Id == "resident-evil-6");
-        Assert.Equal("BH6.exe", re6.Executable);
+        var expected = new (string Id, string Name, string Executable, int SteamAppId)[]
+        {
+            ("resident-evil-0-hd-remaster", "Resident Evil 0 HD Remaster", "re0hd.exe", 339340),
+            ("resident-evil-5", "Resident Evil 5", "re5dx9.exe", 21690),
+            ("resident-evil-6", "Resident Evil 6", "BH6.exe", 221040),
+            ("resident-evil-hd-remaster", "Resident Evil HD Remaster", "bhd.exe", 304240),
+            ("resident-evil-revelations", "Resident Evil Revelations", "rerev.exe", 222480),
+            ("resident-evil-revelations-2", "Resident Evil Revelations 2", "rerev2.exe", 287290),
+        };
 
-        var rer2 = Assert.Single(loaded.Profiles, profile => profile.Id == "resident-evil-revelations-2");
-        Assert.Equal("Resident Evil Revelations 2", rer2.Name);
-        Assert.Equal("rerev2.exe", rer2.Executable);
-        Assert.Equal(BinaryArchitecture.X86, rer2.Architecture);
-        Assert.Equal("dinput8.dll", rer2.ProxyDll);
-        Assert.Equal("scripts", rer2.PluginFolder);
-        Assert.Equal(287290, rer2.SteamAppId);
+        Assert.Equal(expected.Length, loaded.Profiles.Count);
+        foreach (var (id, name, exe, appId) in expected)
+        {
+            var profile = Assert.Single(loaded.Profiles, p => p.Id == id);
+            Assert.Equal(name, profile.Name);
+            Assert.Equal(exe, profile.Executable);
+            Assert.Equal(BinaryArchitecture.X86, profile.Architecture);
+            Assert.Equal("dinput8.dll", profile.ProxyDll);
+            Assert.Equal("scripts", profile.PluginFolder);
+            Assert.Equal(appId, profile.SteamAppId);
+        }
     }
 
     [Fact]

@@ -38,7 +38,7 @@ public sealed class QualityOfLifeTests : IDisposable
         File.WriteAllBytes(Path.Combine(game, "BH6.exe"), TestPe.Build());
         File.WriteAllBytes(Path.Combine(game, "dinput8.dll"), TestPe.Build(false, "loader", "IsUltimateASILoader"));
         var paths = new DataPaths(Path.Combine(_root, "data"));
-        new SettingsStore(paths).Save(new AppSettings { GamePaths = { ["resident-evil-6"] = game } });
+        new SettingsStore(paths).Save(new AppSettings { SelectedGameId = "resident-evil-6", GamePaths = { ["resident-evil-6"] = game } });
 
         var services = AppServices.Create(paths, new SteamLocator(() => []));
         if (probe is not null) services = services with { Processes = probe };
@@ -125,15 +125,15 @@ public sealed class QualityOfLifeTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void ConfigWindowHidesFilterBoxWhenNoBooleansExist()
+    public void ConfigWindowHidesFilterBoxWhenNoEditableSettingsExist()
     {
         Directory.CreateDirectory(_root);
-        var iniPath = Path.Combine(_root, "numbers.ini");
-        File.WriteAllText(iniPath, "[General]\nport = 7766\n");
+        var iniPath = Path.Combine(_root, "empty.ini");
+        File.WriteAllText(iniPath, "; comments only\n[General]\n");
 
         var owner = new Window();
         owner.Show();
-        var configWindow = new ConfigWindow("Edit numbers.ini", iniPath);
+        var configWindow = new ConfigWindow("Edit empty.ini", iniPath);
         _ = configWindow.ShowDialog<bool>(owner);
         Dispatcher.UIThread.RunJobs();
 
@@ -141,8 +141,47 @@ public sealed class QualityOfLifeTests : IDisposable
         Assert.False(configWindow.FindControl<Button>("SaveButton")!.IsEnabled);
         var emptyText = configWindow.FindControl<TextBlock>("EmptyText")!;
         Assert.True(emptyText.IsVisible);
-        Assert.Contains("No boolean settings were found", emptyText.Text);
+        Assert.Contains("No editable settings were found", emptyText.Text);
         configWindow.Close();
+        owner.Close();
+    }
+
+    [AvaloniaFact]
+    public void ConfigWindowEditsNumbersAndTextAndRejectsInvalidNumbers()
+    {
+        Directory.CreateDirectory(_root);
+        var iniPath = Path.Combine(_root, "typed.ini");
+        File.WriteAllText(iniPath, "; keep\n[General]\nport = 7766\nmode = auto\n");
+
+        var owner = new Window();
+        owner.Show();
+        var configWindow = new ConfigWindow("Edit typed.ini", iniPath);
+        var result = configWindow.ShowDialog<bool>(owner);
+        Dispatcher.UIThread.RunJobs();
+
+        var boxes = configWindow.GetVisualDescendants().OfType<TextBox>()
+            .Where(box => box.Name != "FilterBox")
+            .ToList();
+        Assert.Equal(2, boxes.Count);
+
+        boxes[0].Text = "not-a-number";
+        configWindow.FindControl<Button>("SaveButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        var errorText = configWindow.FindControl<TextBlock>("ErrorText")!;
+        Assert.True(errorText.IsVisible);
+        Assert.Contains("Invalid number", errorText.Text);
+        Assert.False(result.IsCompleted);
+
+        boxes[0].Text = "8888";
+        boxes[1].Text = "manual";
+        configWindow.FindControl<Button>("SaveButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(result.Result);
+        var saved = File.ReadAllText(iniPath);
+        Assert.Contains("; keep", saved);
+        Assert.Contains("port = 8888", saved);
+        Assert.Contains("mode = manual", saved);
         owner.Close();
     }
 

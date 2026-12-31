@@ -7,6 +7,17 @@ updated: 2026-12-30
 
 ## Unreleased
 
+- Built-in profiles for the remaining PC Resident Evil MT Framework titles: Resident Evil 5
+  (`re5dx9.exe`, `21690`), Resident Evil Revelations (`rerev.exe`, `222480`), Resident Evil HD
+  Remaster (`bhd.exe`, `304240`), and Resident Evil 0 HD Remaster (`re0hd.exe`, `339340`).
+- Divider in the game selector dropdown separating built-in profiles from user-added games.
+- Expanded `ConfigWindow` (via `IniDocument`) to edit numeric and text `.ini` settings alongside
+  booleans, validating finite numbers and preserving comments, line endings and inline notes.
+- Mod set JSON export and import (**Manage sets → Export selected set... / Import set...**) with
+  schema validation, cross-game confirmation and overwrite prompt.
+
+## 0.5.0-alpha.1 - 2026-12-30
+
 - Built-in profile for Resident Evil Revelations 2 (`rerev2.exe`, X86, Steam AppID `287290`).
 - Bundled Win32 and x64 Ultimate ASI Loader archives for offline game preparation.
 - Assisted "Prepare game..." bar and workflow, including `scripts/` creation, three-way `ForeignDll`

@@ -31,8 +31,9 @@ System font, 2 px corners, compact density. Defined in `Theme/Colors.axaml`.
 
 ## Left out on purpose
 
-Gradients, glows, emojis, rounded cards, decorative icons, animations, welcome screens and
-promotional wording.
+Gradients, glows, emojis, rounded cards, decorative icons, animations, welcome screens,
+promotional wording, redundant explanatory helper labels, and placeholder texts (use placeholders
+only when strictly indispensable for the user).
 
 ## Behavior
 
@@ -40,13 +41,16 @@ promotional wording.
 - Drag-and-drop: dropping a `.dll` onto the window opens the name prompt, renames the entry to
   `<name>.asi`, deploys it to the plugin folder, and refreshes the list. Dropping a `.rescript`
   imports or upgrades/downgrades it using `rescript.yaml` without prompting for a file name.
+- The game selector lists built-in profiles first, followed by a non-selectable divider and
+  user-added games whenever custom profiles exist.
 - Mod list action bar includes a filter box (`Filter mods...`) matching name, id or description
   without altering load order.
 - Mod list rows show the mod's `PreviewImage` in a floating pointer-positioned tooltip on hover.
 - Mod details show an image carousel of all `.png` files from `.rescript` packages (`PreviewImage`
-  first), optional description, and an **Edit** button next to **Open** on `.ini` files to toggle
-  boolean settings in `ConfigWindow` (which also provides a `Filter settings...` box matching keys
-  or section headers while preserving unsaved toggle changes across filter updates).
+  first), optional description, and an **Edit** button next to **Open** on `.ini` files to edit
+  boolean, numeric and text settings in `ConfigWindow` (validating numbers, preserving comments and
+  unrecognized lines, providing a `Filter settings...` box across keys and section headers without
+  losing unsaved edits, and keeping **Open externally**).
 - The `Launch` button checks `IGameProcessProbe.IsRunning` every 2 seconds while the main window is
   open (and immediately after launching), displaying `Running` and disabling itself while the
   selected game process is active.
