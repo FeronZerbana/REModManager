@@ -1,6 +1,6 @@
 ---
 tags: [context, changelog]
-updated: 2026-12-28
+updated: 2026-12-30
 ---
 
 # Changelog
@@ -36,6 +36,10 @@ updated: 2026-12-28
 - `RescriptInspectorWindow` unsaved-changes confirmation on close and **Browse...** picker for
   `Executable`.
 - `Launch` now detects if the game is already running via `GameProcessProbe.IsRunning`.
+- Filter boxes in `ConfigWindow` (`Filter settings...`) and the main window mod list
+  (`Filter mods...`, matching name, id or description without altering load order).
+- Live `Running` indicator on the `Launch` button (polls every 2 seconds while the main window is
+  open and disables the button while the selected game process is running).
 - Fixed `DeploymentExecutor.RemoveEmptyFolders` path normalization for forward-slash game paths.
 - Root `Icon.ico` applied to the executable and all application windows.
 

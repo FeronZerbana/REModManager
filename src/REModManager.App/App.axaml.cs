@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using REModManager.App.Services;
 using REModManager.App.ViewModels;
 using REModManager.App.Views;
@@ -50,8 +51,15 @@ public partial class App : Application
             {
                 var window = new MainWindow();
                 var viewModel = new MainViewModel(AppServices.Create(DataPaths), new WindowDialogs(window));
+                var runningTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+                runningTimer.Tick += (_, _) => viewModel.UpdateRunningState();
                 window.DataContext = viewModel;
-                window.Opened += async (_, _) => await viewModel.InitializeAsync();
+                window.Opened += async (_, _) =>
+                {
+                    await viewModel.InitializeAsync();
+                    runningTimer.Start();
+                };
+                window.Closed += (_, _) => runningTimer.Stop();
                 desktop.MainWindow = window;
             }
         }

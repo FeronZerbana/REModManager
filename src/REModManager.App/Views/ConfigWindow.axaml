@@ -6,8 +6,10 @@
         Width="520" Height="540" MinWidth="420" MinHeight="320"
         WindowStartupLocation="CenterOwner">
   <DockPanel Margin="16">
-    <TextBlock DockPanel.Dock="Top" Name="HeaderText" Classes="muted" TextWrapping="Wrap" Margin="0,0,0,10"
+    <TextBlock DockPanel.Dock="Top" Name="HeaderText" Classes="muted" TextWrapping="Wrap" Margin="0,0,0,8"
                Text="Toggle boolean settings below. Non-boolean settings can be edited in an external editor." />
+
+    <TextBox DockPanel.Dock="Top" Name="FilterBox" Margin="0,0,0,10" PlaceholderText="Filter settings..." />
 
     <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" Spacing="8">
       <TextBlock Name="ErrorText" Classes="error" IsVisible="False" TextWrapping="Wrap" />

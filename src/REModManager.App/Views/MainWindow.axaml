@@ -66,8 +66,8 @@
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
         <TextBlock Name="MessageText" Text="{Binding Message}" TextWrapping="Wrap"
                    VerticalAlignment="Center" Classes.error="{Binding MessageIsError}" />
-        <Button Grid.Column="1" Name="LaunchButton" Content="Launch"
-                Command="{Binding LaunchGameCommand}" IsEnabled="{Binding HasGame}"
+        <Button Grid.Column="1" Name="LaunchButton" Content="{Binding LaunchButtonText}"
+                Command="{Binding LaunchGameCommand}" IsEnabled="{Binding CanLaunchGame}"
                 Background="{DynamicResource SuccessBrush}"
                 Foreground="{DynamicResource WindowBrush}"
                 FontWeight="SemiBold" Padding="18,4" />
@@ -110,14 +110,18 @@
                      VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
         </Grid>
 
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="12,8">
-          <Button Content="Import file..." Command="{Binding ImportFileCommand}" IsEnabled="{Binding HasGame}" />
-          <Button Content="Import folder..." Command="{Binding ImportFolderCommand}" IsEnabled="{Binding HasGame}" />
-          <Button Content="Move up" Command="{Binding MoveUpCommand}" ToolTip.Tip="Alt+Up" IsEnabled="{Binding HasGame}" />
-          <Button Content="Move down" Command="{Binding MoveDownCommand}" ToolTip.Tip="Alt+Down" IsEnabled="{Binding HasGame}" />
-          <Button Content="Remove..." Command="{Binding RemoveCommand}" IsEnabled="{Binding HasGame}" />
-          <Button Content="Reload" Command="{Binding ReloadCommand}" ToolTip.Tip="F5" />
-        </StackPanel>
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" ColumnSpacing="8" Margin="12,8">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Button Content="Import file..." Command="{Binding ImportFileCommand}" IsEnabled="{Binding HasGame}" />
+            <Button Content="Import folder..." Command="{Binding ImportFolderCommand}" IsEnabled="{Binding HasGame}" />
+            <Button Content="Move up" Command="{Binding MoveUpCommand}" ToolTip.Tip="Alt+Up" IsEnabled="{Binding HasGame}" />
+            <Button Content="Move down" Command="{Binding MoveDownCommand}" ToolTip.Tip="Alt+Down" IsEnabled="{Binding HasGame}" />
+            <Button Content="Remove..." Command="{Binding RemoveCommand}" IsEnabled="{Binding HasGame}" />
+            <Button Content="Reload" Command="{Binding ReloadCommand}" ToolTip.Tip="F5" />
+          </StackPanel>
+          <TextBox Grid.Column="1" Name="ModFilterBox" PlaceholderText="Filter mods..."
+                   Text="{Binding ModFilter}" IsEnabled="{Binding HasGame}" />
+        </Grid>
 
         <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding GameConflicts}" Margin="12,0">
           <ItemsControl.ItemTemplate>
@@ -158,7 +162,7 @@
         </Border>
 
         <Panel>
-          <ListBox Name="ModList" ItemsSource="{Binding Mods}" SelectedItem="{Binding SelectedMod}">
+          <ListBox Name="ModList" ItemsSource="{Binding FilteredMods}" SelectedItem="{Binding SelectedMod}">
             <ListBox.DataTemplates>
               <DataTemplate DataType="imaging:Bitmap">
                 <Image Source="{Binding}" MaxWidth="280" MaxHeight="200" Stretch="Uniform" />
@@ -185,6 +189,7 @@
             </ListBox.ItemTemplate>
           </ListBox>
           <TextBlock Classes="muted" Text="No mods in the library." IsVisible="{Binding HasNoMods}" Margin="12,8" />
+          <TextBlock Classes="muted" Text="No mods match the filter." IsVisible="{Binding HasNoFilterMatches}" Margin="12,8" />
         </Panel>
       </DockPanel>
 

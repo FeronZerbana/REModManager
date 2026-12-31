@@ -1,6 +1,6 @@
 ---
 tags: [spec, ui]
-updated: 2026-12-28
+updated: 2026-12-30
 ---
 
 # User interface
@@ -40,10 +40,16 @@ promotional wording.
 - Drag-and-drop: dropping a `.dll` onto the window opens the name prompt, renames the entry to
   `<name>.asi`, deploys it to the plugin folder, and refreshes the list. Dropping a `.rescript`
   imports or upgrades/downgrades it using `rescript.yaml` without prompting for a file name.
+- Mod list action bar includes a filter box (`Filter mods...`) matching name, id or description
+  without altering load order.
 - Mod list rows show the mod's `PreviewImage` in a floating pointer-positioned tooltip on hover.
 - Mod details show an image carousel of all `.png` files from `.rescript` packages (`PreviewImage`
   first), optional description, and an **Edit** button next to **Open** on `.ini` files to toggle
-  boolean settings in `ConfigWindow`.
+  boolean settings in `ConfigWindow` (which also provides a `Filter settings...` box matching keys
+  or section headers while preserving unsaved toggle changes across filter updates).
+- The `Launch` button checks `IGameProcessProbe.IsRunning` every 2 seconds while the main window is
+  open (and immediately after launching), displaying `Running` and disabling itself while the
+  selected game process is active.
 - Removing, adopting, downloading, preparing, updating or deleting a set, replacing hooks, and
   enabling mods or applying a non-Vanilla set on an unprepared game ask for confirmation; Cancel is
   the default button. A foreign proxy DLL uses a three-button choice window (adopt as chained

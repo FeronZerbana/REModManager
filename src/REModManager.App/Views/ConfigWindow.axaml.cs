@@ -19,6 +19,7 @@ public partial class ConfigWindow : Window
     private readonly string _filePath = string.Empty;
     private readonly string _originalContent = string.Empty;
     private readonly List<ConfigBooleanItem> _items = [];
+    private readonly List<ConfigSectionGroup> _allGroups = [];
 
     public ConfigWindow() => InitializeComponent();
 
@@ -29,25 +30,53 @@ public partial class ConfigWindow : Window
         _originalContent = File.ReadAllText(filePath);
         var entries = IniBooleanDocument.ParseBooleans(_originalContent);
 
-        var groups = new List<ConfigSectionGroup>();
         foreach (var group in entries.GroupBy(entry => entry.Section, StringComparer.OrdinalIgnoreCase))
         {
             var items = group.Select(entry => new ConfigBooleanItem(entry.LineIndex, entry.Key, entry.Value)).ToList();
             _items.AddRange(items);
             var header = string.IsNullOrWhiteSpace(group.Key) ? "[General]" : $"[{group.Key}]";
-            groups.Add(new ConfigSectionGroup(header, items));
+            _allGroups.Add(new ConfigSectionGroup(header, items));
         }
 
-        SectionsList.ItemsSource = groups;
         var hasEntries = _items.Count > 0;
-        EntriesScroll.IsVisible = hasEntries;
-        EmptyText.IsVisible = !hasEntries;
+        FilterBox.IsVisible = hasEntries;
         SaveButton.IsEnabled = hasEntries;
+        FilterBox.TextChanged += (_, _) => ApplyFilter();
+        ApplyFilter();
 
         OpenExternalButton.IsVisible = openExternal is not null;
         OpenExternalButton.Click += (_, _) => openExternal?.Invoke(_filePath);
         CancelButton.Click += (_, _) => Close(false);
         SaveButton.Click += (_, _) => SaveAndClose();
+    }
+
+    private void ApplyFilter()
+    {
+        if (_items.Count == 0)
+        {
+            EntriesScroll.IsVisible = false;
+            EmptyText.Text = "No boolean settings were found in this file. Use Open externally to edit other settings.";
+            EmptyText.IsVisible = true;
+            return;
+        }
+
+        var query = (FilterBox.Text ?? string.Empty).Trim();
+        var filtered = query.Length == 0
+            ? _allGroups
+            : _allGroups
+                .Select(group => group.Header.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    ? group
+                    : new ConfigSectionGroup(
+                        group.Header,
+                        group.Entries.Where(entry => entry.Key.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList()))
+                .Where(group => group.Entries.Count > 0)
+                .ToList();
+
+        SectionsList.ItemsSource = filtered;
+        var hasMatches = filtered.Count > 0;
+        EntriesScroll.IsVisible = hasMatches;
+        EmptyText.Text = "No settings match the filter.";
+        EmptyText.IsVisible = !hasMatches;
     }
 
     private void SaveAndClose()

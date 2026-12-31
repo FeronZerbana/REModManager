@@ -119,6 +119,7 @@ public sealed partial class MainViewModel
         {
             dialogs.OpenExternally(exePath);
             Report($"Launched {game.Name}.", isError: false);
+            UpdateRunningState();
         }
         catch (Core.Common.ModManagerException exception)
         {

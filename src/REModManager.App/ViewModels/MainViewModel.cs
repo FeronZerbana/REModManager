@@ -20,6 +20,8 @@ public sealed partial class MainViewModel(AppServices services, IDialogs dialogs
 
     public ObservableCollection<ModItemViewModel> Mods { get; } = [];
 
+    public ObservableCollection<ModItemViewModel> FilteredMods { get; } = [];
+
     public ObservableCollection<UnmanagedMod> Unmanaged { get; } = [];
 
     public ObservableCollection<Conflict> GameConflicts { get; } = [];
@@ -55,11 +57,31 @@ public sealed partial class MainViewModel(AppServices services, IDialogs dialogs
     public partial bool IsBusy { get; private set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanLaunchGame))]
     public partial bool HasGame { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LaunchButtonText))]
+    [NotifyPropertyChangedFor(nameof(CanLaunchGame))]
+    public partial bool IsGameRunning { get; private set; }
+
+    [ObservableProperty]
+    public partial string ModFilter { get; set; } = string.Empty;
+
+    public string LaunchButtonText => IsGameRunning ? "Running" : "Launch";
+
+    public bool CanLaunchGame => HasGame && !IsGameRunning;
 
     public bool HasUnmanaged => Unmanaged.Count > 0;
 
     public bool HasNoMods => HasGame && Mods.Count == 0;
+
+    public bool HasNoFilterMatches => HasGame && Mods.Count > 0 && FilteredMods.Count == 0;
+
+    partial void OnModFilterChanged(string value) => ApplyModFilter();
+
+    public void UpdateRunningState() =>
+        IsGameRunning = HasGame && SelectedGame is { } game && services.Processes.IsRunning(game);
 
     public async Task InitializeAsync()
     {
@@ -155,19 +177,23 @@ public sealed partial class MainViewModel(AppServices services, IDialogs dialogs
         for (var i = 0; i < overview.Mods.Count; i++) Mods.Add(new ModItemViewModel(overview.Mods[i], i + 1));
         foreach (var mod in overview.Unmanaged) Unmanaged.Add(mod);
         foreach (var conflict in overview.Conflicts.Where(conflict => conflict.ModIds.Count == 0)) GameConflicts.Add(conflict);
-        SelectedMod = Mods.FirstOrDefault(mod => mod.Id == selected) ?? Mods.FirstOrDefault();
+        ApplyModFilter();
+        SelectedMod = FilteredMods.FirstOrDefault(mod => mod.Id == selected) ?? FilteredMods.FirstOrDefault();
         ShowSets(overview.Sets, selectedSet);
+        UpdateRunningState();
         NotifyLists();
     }
 
     private void Clear()
     {
         HasGame = false;
+        IsGameRunning = false;
         _loaderCondition = LoaderCondition.Missing;
         NeedsPreparation = false;
         PreparationMessage = string.Empty;
         SelectedMod = null;
         Mods.Clear();
+        FilteredMods.Clear();
         Unmanaged.Clear();
         GameConflicts.Clear();
         SelectedSet = null;
@@ -176,10 +202,32 @@ public sealed partial class MainViewModel(AppServices services, IDialogs dialogs
         NotifyLists();
     }
 
+    private void ApplyModFilter()
+    {
+        var selectedId = SelectedMod?.Id;
+        var query = ModFilter.Trim();
+        FilteredMods.Clear();
+        foreach (var mod in Mods)
+        {
+            if (query.Length == 0
+                || mod.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
+                || mod.Id.Contains(query, StringComparison.OrdinalIgnoreCase)
+                || (mod.Description?.Contains(query, StringComparison.OrdinalIgnoreCase) == true))
+            {
+                FilteredMods.Add(mod);
+            }
+        }
+
+        if (selectedId is not null)
+            SelectedMod = FilteredMods.FirstOrDefault(mod => mod.Id == selectedId);
+        OnPropertyChanged(nameof(HasNoFilterMatches));
+    }
+
     private void NotifyLists()
     {
         OnPropertyChanged(nameof(HasUnmanaged));
         OnPropertyChanged(nameof(HasNoMods));
+        OnPropertyChanged(nameof(HasNoFilterMatches));
         OnPropertyChanged(nameof(SetStatus));
     }
 
