@@ -17,16 +17,15 @@ All six PC Resident Evil games built on MT Framework are pre-configured out of t
 - **Resident Evil Revelations** (`rerev.exe`)
 - **Resident Evil Revelations 2** (`rerev2.exe`)
 
-REModManager started with Resident Evil games, however, you can use it with any games you want, any way you want. Use **Folders → Add game...** to register custom games with automatic `X86`/`X64` architecture detection, selectable official Ultimate ASI Loader proxy DLL names, and optional Steam AppID detection. Built-in profiles and user-added games are separated by a divider in the game selector.
+REModManager started with Resident Evil games, however, you can use it with any games you want, any way you want. Use **Folders → Add game...** to register custom games.
 
 ## Key Features
 
-- **Assisted game preparation:** installs the bundled offline Win32 or x64 Ultimate ASI Loader, creates `scripts/`, and handles foreign proxy DLLs (adopt as chained proxy, back up and replace, or replace without backup).
+- **Assisted game preparation:** installs the bundled offline Win32 or x64 Ultimate ASI Loader.
 - **Drag-and-drop import:** drop `.dll`, `.asi`, `.zip`, `.rescript`, or folders onto the main window.
-- **Load order & filtering:** reorder plugins with `Alt+Up`/`Alt+Down`, filter the mod list by name, id, or description, and launch the game with a live `Running` indicator.
-- **Built-in `.ini` editor:** edit boolean, numeric, and text settings inline with filtering, numeric validation, comment preservation, and **Open externally**.
-- **Mod sets & portability:** save, apply, update, and delete named load orders (including built-in `Vanilla`), and export/import sets as `.json`.
-- **Previews & inspector:** pointer-positioned hover preview tooltips, PNG screenshot carousel in mod details, and a standalone `.rescript` inspector window when opening `.rescript` files directly.
+- **Load order & filtering:** reorder plugins.
+- **Built-in `.ini` editor:** edit boolean, numeric, and text settings.
+- **Mod sets & portability:** save, apply, update, and delete named load orders.
 
 ## Requirements
 
