@@ -16,21 +16,21 @@ Checklist to reach `v1.0.0` as defined in [Roadmap](../01_plan/roadmap.md).
 
 ## Validation
 
-- [ ] Complete real in-game verification in **Resident Evil 6** (`BH6.exe`):
+- [x] Complete real in-game verification in **Resident Evil 6** (`BH6.exe`):
   - Fresh/unprepared detection and **Prepare game...**
   - Foreign DLL handling (adopt as chained proxy, back up and replace, replace without backup)
   - Multiple ASI plugins enabled side by side and load order changes
   - `.rescript` drag-and-drop import, upgrade/downgrade confirmation, preview tooltip and gallery
   - `.ini` edit persistence and in-game effect
   - `Launch` button and live `Running` indicator
-- [ ] Complete real in-game verification in **Resident Evil Revelations 2** (`rerev2.exe`) with the
+- [x] Complete real in-game verification in **Resident Evil Revelations 2** (`rerev2.exe`) with the
       same checklist above.
 
 ## Documentation
 
-- [ ] Update `README.md` to reflect v1.0 scope (Windows supported, Linux/Proton experimental,
+- [x] Update `README.md` to reflect v1.0 scope (Windows supported, Linux/Proton experimental,
       supported archive formats, mod set export/import, expanded `.ini` editor).
-- [ ] Add a `.rescript` authoring guide covering `rescript.yaml`, `rescript` CLI workflow,
+- [x] Add a `.rescript` authoring guide covering `rescript.yaml`, `rescript` CLI workflow,
       `Game`/`Executable` signatures, `ConfigTarget`, and `RescriptInspectorWindow`.
-- [ ] Review `.brain/00_spec/product-scope.md` and `.brain/03_context/changelog.md` before tagging
+- [x] Review `.brain/00_spec/product-scope.md` and `.brain/03_context/changelog.md` before tagging
       `v1.0.0`.

@@ -7,6 +7,10 @@ updated: 2026-12-30
 
 ## Unreleased
 
+## 1.0.0 - 2026-12-30
+
+- Updated `README.md` for `v1.0.0` (all six MT Framework Resident Evil profiles, custom game
+  support note, key features, `.rescript` fields and CLI reference).
 - Built-in profiles for the remaining PC Resident Evil MT Framework titles: Resident Evil 5
   (`re5dx9.exe`, `21690`), Resident Evil Revelations (`rerev.exe`, `222480`), Resident Evil HD
   Remaster (`bhd.exe`, `304240`), and Resident Evil 0 HD Remaster (`re0hd.exe`, `339340`).
